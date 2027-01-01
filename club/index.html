@@ -70,6 +70,7 @@ li span,.step span{flex:1;overflow:hidden;text-overflow:ellipsis}li button,.step
 <h2>Entrée</h2>
 <div class="row step"><span>Temps pour convaincre le vigile, en secondes</span><button data-k="vote" data-d="-2" aria-label="Moins">−</button><output id="o-vote"></output><button data-k="vote" data-d="2" aria-label="Plus">+</button></div>
 <button id="again">Nouvelle soirée</button>
+<button id="zero">Tout remettre à 0</button>
 <h2>File d'attente</h2><p id="none">Personne n'attend.</p><ul id="list"></ul>
 <p style="margin-top:16px;font-size:14px">Voix du vigile : synthèse Piper, voix « Pierre » (données UPMC, licence CC BY-SA 4.0), modifiée.</p>
 <button id="close">Fermer</button>
@@ -544,6 +545,9 @@ Promise.all(['own','love'].map(k=>idb('readonly',s=>s.get(k)))).then(([o,l])=>{i
 GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.createElement('b');b.id='g'+i;n.textContent=c;if(i===1)b.className='p';if(i>5)b.className='g';b.append(n,'');b.onclick=()=>{if(live){if(i===1&&!loveFile){$('q1').click();return}if(i===1&&!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Pour vous':'For you',label:''});return}const s=$('name').value.trim().replace(/^@/,'')||'Velours';if(i===1&&!loveFile){$('q1').click();return}gift('hand:'+s.toLowerCase(),s,c)};$('menu').append(b)});
 {const d=document.createElement('p');d.id='don';$('menu').append(d)}
 $('words').oninput=()=>{cfg.words=$('words').value;save('cfg2',cfg)};
+/* Remise à zéro : deux appuis, car les classements sont effacés */
+let sure=0;$('zero').onclick=()=>{const b=$('zero');if(!sure){b.textContent='Sûr ? Appuie encore';sure=setTimeout(()=>{sure=0;b.textContent='Tout remettre à 0'},3000);return}
+  clearTimeout(sure);sure=0;b.textContent='Tout remettre à 0';regs.clear();save('regs',[]);don.clear();saveDon();shows=[];if(love>0)endLove();club=boss=null;line=[];newNight();$('set').close()};
 $('again').onclick=()=>{newNight();$('set').close()};$('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();
 $('add').onsubmit=e=>{e.preventDefault();const s=$('name').value.trim().replace(/^@/,'');if(s)join(s.toLowerCase(),s);$('name').value=''};
 for(const [b,v] of [['yes',true],['no',false]])$(b).onclick=()=>{if(cur&&(phase==='plead'||phase==='think'||phase==='arrive'))decide(v)};

@@ -72,6 +72,7 @@ li button,.step button{background:#dfeae2;color:#14251a}
 <div class="row step"><span>Temps pour choisir son tir, en secondes</span><button data-k="aim" data-d="-2" aria-label="Moins">−</button><output id="o-aim"></output><button data-k="aim" data-d="2" aria-label="Plus">+</button></div>
 <div class="row step"><span>Tirs par équipe</span><button data-k="shots" data-d="-1" aria-label="Moins">−</button><output id="o-shots"></output><button data-k="shots" data-d="1" aria-label="Plus">+</button></div>
 <button id="again">Nouvelle séance</button>
+<button id="zero">Tout remettre à 0</button>
 <h2>Joueurs</h2><p id="none">Aucun spectateur inscrit.</p><ul id="list"></ul>
 <button id="close">Fermer</button>
 </dialog>
@@ -404,6 +405,9 @@ function show(){for(const k of ['aim','shots','vol'])$('o-'+k).textContent=cfg[k
 for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{const k=b.dataset.k;cfg[k]=clamp(cfg[k]+ +b.dataset.d,...LIM[k]);show()};
 $('fol').onclick=()=>{cfg.fol=!cfg.fol;show()};$('mus').onclick=()=>{cfg.mus=!cfg.mus;show()};$('voice').onclick=()=>{cfg.voice=!cfg.voice;if(!cfg.voice)synth?.cancel();show()};$('snd').onclick=()=>{cfg.snd=!cfg.snd;show()};
 $('words').oninput=()=>{cfg.words=$('words').value;save('cfg',cfg)};
+/* Remise à zéro : deux appuis, car les classements sont effacés */
+let sure=0;$('zero').onclick=()=>{const b=$('zero');if(!sure){b.textContent='Sûr ? Appuie encore';sure=setTimeout(()=>{sure=0;b.textContent='Tout remettre à 0'},3000);return}
+  clearTimeout(sure);sure=0;b.textContent='Tout remettre à 0';goals.clear();save('goals',[]);newMatch();$('set').close()};
 $('again').onclick=()=>{newMatch();$('set').close()};
 $('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();
 $('add').onsubmit=e=>{e.preventDefault();const s=$('name').value.trim().replace(/^@/,'');if(!s)return;const id=s.toLowerCase();join(id,s,+(e.submitter?.value||0));$('name').value=''};
