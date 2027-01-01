@@ -17,6 +17,7 @@ html,body{height:100%;overflow:hidden;background:#14203f;color:#fff;font-family:
 #board{border-radius:calc(var(--u)*2);overflow:hidden;box-shadow:0 3px 9px #0006}
 #score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;background:#14203f;padding:0 calc(var(--u)*2.2);height:calc(var(--u)*10.4);font-size:calc(var(--u)*5)}#score b{font-weight:400;font-size:calc(var(--u)*7);color:#ffe03b;font-variant-numeric:tabular-nums;white-space:nowrap}#score .k{text-align:right}
 #cta{background:#ffe03b;color:#14203f;text-align:center;font-size:calc(var(--u)*5);line-height:calc(var(--u)*7.6)}
+#how{display:flex;justify-content:space-between;background:#14203f;padding:0 calc(var(--u)*2.2);font-size:calc(var(--u)*4);line-height:calc(var(--u)*6.8);white-space:nowrap}
 #top{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1);padding:calc(var(--u)*1.5) calc(var(--u)*1.2)}
 #top div{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*.8);min-width:0;height:calc(var(--u)*6);padding:0 calc(var(--u)*.9) 0 calc(var(--u)*1.5);border-radius:calc(var(--u)*1.6);background:#ffe03b;color:#14203f;font:900 calc(var(--u)*3) Nunito,sans-serif}#top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#top b{flex:none;background:#14203f;color:#ffe03b;border-radius:calc(var(--u)*.9);padding:calc(var(--u)*.45) calc(var(--u)*.9);font:calc(var(--u)*2.9) Lilita,sans-serif}
 #ask{position:fixed;left:0;right:0;top:-99px;transform:translateY(-100%);text-align:center;color:#ffe03b;font-size:min(6.45vw,4.2vh);line-height:1.15;white-space:nowrap;text-shadow:0 2px 0 #0b1228;pointer-events:none}
@@ -31,17 +32,17 @@ html,body{height:100%;overflow:hidden;background:#14203f;color:#fff;font-family:
 form{display:flex;gap:7px}
 #in{flex:1;min-width:0;height:46px;border:0;border-radius:12px;padding:0 13px;font:19px Lilita,sans-serif;background:#fff;color:#10263c;-webkit-user-select:text;user-select:text}#in::placeholder{color:#5d7890}
 #in:focus-visible,button:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}
-form button{height:46px;border:0;border-radius:12px;font:17px Lilita,sans-serif;padding:0 13px;color:#fff;background:#2a3c6e;white-space:nowrap}form #go{background:#ffb800;color:#3a2300;font-size:19px}form .sure{background:#d9322e}
+form button{height:46px;border:0;border-radius:12px;font:17px Lilita,sans-serif;padding:0 13px;color:#fff;background:#2a3c6e;white-space:nowrap}form #go{background:#ffb800;color:#3a2300;font-size:19px}form #new{width:58px;padding:0 4px;font-size:15px;line-height:1.05;white-space:normal}form #rose,form #snd{padding:0;width:44px}form .sure{background:#d9322e}
 #msg{font-size:16px;color:#ffd9a0;padding:0 3px 6px}#msg:empty{display:none}
 @media(prefers-reduced-motion:reduce){#big.show{animation-name:fade}}@keyframes fade{0%,100%{opacity:0}12%,85%{opacity:1}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Penalty shootout seen from behind the shooter"></canvas>
-<div id="hud"><div id="board"><div id="score"><span>CHAT</span><b id="sc">0 – 0</b><span class="k">KEEPER</span></div><p id="cta">COMMENT 1–6 TO SHOOT</p></div><div id="top"></div></div>
+<div id="hud"><div id="board"><div id="score"><span>CHAT</span><b id="sc">0 – 0</b><span class="k">KEEPER</span></div><p id="cta">COMMENT 1–6 TO SHOOT</p><p id="how"><span>FOLLOW TO PLAY</span><span>🌹 1 ROSE = PRIORITY</span></p></div><div id="top"></div></div>
 <p id="ask">WHEN WILL YOUR PRIME START?</p><p id="tag"></p><div id="big" role="status"></div>
 <div id="bar"><p id="msg" role="status"></p><div id="q"></div>
-<form id="f" autocomplete="off"><input id="in" placeholder="leo 3" aria-label="Name and corner, for example leo 3" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button id="go">Shoot</button><button type="button" id="snd" aria-label="Sound on or off">Sound on</button><button type="button" id="new">New match</button></form></div>
+<form id="f" autocomplete="off"><input id="in" placeholder="leo 3" aria-label="Name and corner, for example leo 3" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button id="go">Shoot</button><button type="button" id="rose" aria-label="Shoot with priority, 1 rose">🌹</button><button type="button" id="snd" aria-label="Sound on or off">Sound on</button><button type="button" id="new">New match</button></form></div>
 <script src="game.js"></script>
 </body>
 </html>

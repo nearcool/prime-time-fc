@@ -14,7 +14,7 @@ const KEY='prime-penalty',PRIME=3,id=n=>n.toLocaleLowerCase();
 let S={chat:0,keeper:0,players:{},queue:[],sound:true};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o){for(const k of['chat','keeper'])if(Number.isInteger(o[k])&&o[k]>=0)S[k]=o[k];S.sound=o.sound!==false;
   for(const p of Object.values(o.players||{}))if(p&&typeof p.name==='string'&&Number.isInteger(p.goals)&&p.goals>0)S.players[id(p.name)]={name:p.name.slice(0,20),goals:p.goals};
-  if(Array.isArray(o.queue))S.queue=o.queue.filter(q=>q&&typeof q.name==='string'&&q.corner>=1&&q.corner<=6).map(q=>({name:q.name.slice(0,20),corner:q.corner}))}}catch{}
+  if(Array.isArray(o.queue))S.queue=o.queue.filter(q=>q&&typeof q.name==='string'&&q.corner>=1&&q.corner<=6).map(q=>({name:q.name.slice(0,20),corner:q.corner,rose:!!q.rose}))}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},goals=n=>S.players[id(n)]?.goals||0,isPrime=n=>goals(n)>=PRIME;
 const hash=s=>[...id(s)].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7);
 
@@ -145,10 +145,12 @@ let last=0;function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;size();
 /* ---------- interface ---------- */
 function hud(){$('sc').textContent=S.chat+' – '+S.keeper;
   const top=Object.values(S.players).sort((a,b)=>b.goals-a.goals).slice(0,3);$('top').replaceChildren(...top.map(p=>{const d=document.createElement('div'),n=document.createElement('span'),g=document.createElement('b');n.textContent=p.name;g.textContent=p.goals>=PRIME?'PRIME '+p.goals:p.goals+'/'+PRIME;d.append(n,g);return d}))}
-function bar(){const from=shot&&!shot.done?1:0;$('q').replaceChildren(...S.queue.slice(from).map((q,i)=>{const b=document.createElement('button'),e=document.createElement('em'),x=document.createElement('u');b.type='button';e.textContent=q.corner;x.textContent='✕';b.append(q.name,e,x);b.setAttribute('aria-label','Remove '+q.name+', corner '+q.corner);b.onclick=()=>{const k=S.queue.indexOf(q);if(k>=0&&!(k===0&&shot&&!shot.done)){S.queue.splice(k,1);save();bar()}};return b}))}
+function bar(){const from=shot&&!shot.done?1:0;$('q').replaceChildren(...S.queue.slice(from).map((q,i)=>{const b=document.createElement('button'),e=document.createElement('em'),x=document.createElement('u');b.type='button';e.textContent=q.corner;x.textContent='✕';b.append((q.rose?'🌹 ':'')+q.name,e,x);b.setAttribute('aria-label','Remove '+q.name+', corner '+q.corner);b.onclick=()=>{const k=S.queue.indexOf(q);if(k>=0&&!(k===0&&shot&&!shot.done)){S.queue.splice(k,1);save();bar()}};return b}))}
 let mt=0;const say=s=>{$('msg').textContent=s;clearTimeout(mt);if(s)mt=setTimeout(()=>say(''),3200)};
-$('f').onsubmit=e=>{e.preventDefault();wake();const p=parse($('in').value);if(!p)return say('Type a name and a corner from 1 to 6, like "leo 3"');if(Filter(p.name))return say('This name is blocked');S.queue.push(p);save();$('in').value='';say('');bar();sfx.tap();$('q').scrollLeft=1e5};
-const snd=()=>{$('snd').textContent='Sound '+(S.sound?'on':'off');setOn(S.sound)};$('snd').onclick=()=>{S.sound=!S.sound;save();snd()};
+// A rose only moves the player up the queue, behind earlier roses. It never changes the odds of the shot
+const add=rose=>{wake();const t=$('in').value.trim(),m=t.match(/^(.*[^\s])\s*(?:🌹|\srose)$/iu);let p=m&&parse(m[1]);if(p)rose=true;else p=parse(t);if(!p)return say('Type a name and a corner from 1 to 6, like "leo 3"');if(Filter(p.name))return say('This name is blocked');p.rose=rose;let i=S.queue.length;if(rose){i=shot&&!shot.done?1:0;while(S.queue[i]?.rose)i++}S.queue.splice(i,0,p);save();$('in').value='';say('');bar();sfx.tap();$('q').scrollLeft=rose?0:1e5};
+$('f').onsubmit=e=>{e.preventDefault();add(false)};$('rose').onclick=()=>add(true);
+const snd=()=>{$('snd').textContent=S.sound?'🔊':'🔇';$('snd').setAttribute('aria-label',S.sound?'Turn sound off':'Turn sound on');setOn(S.sound)};$('snd').onclick=()=>{S.sound=!S.sound;save();snd()};
 let sure=0;$('new').onclick=()=>{const b=$('new');if(!sure){b.textContent='Sure?';b.className='sure';sure=setTimeout(()=>{sure=0;b.textContent='New match';b.className=''},2600);return}clearTimeout(sure);sure=0;b.textContent='New match';b.className='';Object.assign(S,{chat:0,keeper:0,players:{},queue:[]});shot=null;hold=.5;$('tag').textContent='';$('big').className='';dress('');discs.forEach((m,i)=>{m.material.map=faces[i][0]});save();hud();bar();sfx.whistle()};
 for(const t of['pointerdown','touchend','click'])addEventListener(t,wake,{passive:true});
 // the bar stays above the iPhone keyboard, the match does not move
