@@ -41,7 +41,7 @@ li span,.step span{flex:1;overflow:hidden;text-overflow:ellipsis}li button,.step
 <div id="menu"><p id="cta"></p></div>
 <main><canvas id="c" aria-label="Nightclub entrance with a bouncer"></canvas><div id="feed" role="status"></div></main>
 <footer>
-<div class="row" id="snds" lang="fr"><button id="s1">1. Mettre le son Allô doudou</button><button id="s2">2. Mettre la musique de fond</button><input id="q1" type="file" accept="video/*,audio/*,.mp4,.mov,.mp3,.m4a,.wav" tabindex="-1" aria-hidden="true"><input id="q2" type="file" accept="video/*,audio/*,.mp4,.mov,.mp3,.m4a,.wav" multiple tabindex="-1" aria-hidden="true"></div>
+<div class="row" id="snds" lang="fr"><button id="s1">Mettre le son Allô doudou</button><input id="q1" type="file" accept="video/*,audio/*,.mp4,.mov,.mp3,.m4a,.wav" tabindex="-1" aria-hidden="true"></div>
 <div id="hand"><form class="row" id="add" lang="fr"><input id="name" placeholder="Pseudo d'un abonné" autocomplete="off" autocapitalize="off" aria-label="Pseudo à ajouter"><button>Ajouter</button></form>
 <div class="row" lang="fr"><button class="y" id="yes" style="flex:1">Ça rentre</button><button class="n" id="no" style="flex:1">Refusé</button></div></div>
 <div class="row" style="margin-top:8px" lang="fr"><p id="top"></p><button id="demo">Test</button><button id="open">Réglages</button></div>
@@ -185,7 +185,7 @@ const LOVE_T=14; // durée du son et de l'animation, en secondes
 /* Les fichiers choisis restent sur le téléphone */
 const idb=(mode,fn)=>new Promise((ok,ko)=>{try{const q=indexedDB.open('velours',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=ko;q.onsuccess=()=>{const tx=q.result.transaction('f',mode),x=fn(tx.objectStore('f'));tx.oncomplete=()=>ok(x?.result);tx.onerror=ko}}catch(e){ko(e)}});
 const keep=(k,v)=>idb('readwrite',s=>v?s.put(v,k):s.delete(k)).catch(()=>{});
-function kept(){$('s1').hidden=!!loveFile;$('s2').hidden=own.length>0;$('kept').textContent=[own.length?own.length+' morceau'+(own.length>1?'x':'')+' dans ta playlist.':'Playlist : la musique originale du jeu.',loveFile?'Son Allô doudou : '+loveFile.name+' ('+loveSt+').':'Son Allô doudou : aucun fichier choisi, le jeu met sa petite mélodie.'].join(' ')}
+function kept(){$('s1').hidden=!!loveFile;$('kept').textContent=[own.length?own.length+' morceau'+(own.length>1?'x':'')+' dans ta playlist.':'Playlist : la musique originale du jeu.',loveFile?'Son Allô doudou : '+loveFile.name+' ('+loveSt+').':'Son Allô doudou : aucun fichier choisi, le jeu met sa petite mélodie.'].join(' ')}
 /* Le son choisi (audio ou vidéo) est décodé d'avance ; sinon un lecteur classique, débloqué au premier toucher */
 /* Sort la piste AAC d'une vidéo MP4 ou MOV, pour les téléphones qui refusent de décoder la vidéo entière */
 function aacOf(buf){
@@ -525,7 +525,7 @@ let tick=0;function loop(n){let dt=Math.min(.1,(n-tick)/1000);tick=n;for(;dt>0;d
 function row(name,label,fn){const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');s.textContent=name;b.textContent=label;b.onclick=fn;li.append(s,b);return li}
 function lists(){
   const best=[...regs.values()].sort((a,b)=>b.n-a.n).slice(0,3);$('top').textContent=best.length?T().top+': '+best.map(x=>(Filter(x.name,extra())?'Invité':short(x.name))+' '+x.n).join(', '):T().none;
-  const dn=[...don.values()].sort((a,b)=>b.n-a.n).slice(0,3);$('don').textContent=demo?T().test:dn.length?T().don+dn.map((x,i)=>(i+1)+'. '+short(safe(x.name),10)+' '+x.n).join('  '):T().don0;
+  const dn=[...don.values()].sort((a,b)=>b.n-a.n).slice(0,3);$('don').textContent=demo?T().test:dn.length?T().don+dn.map((x,i)=>(i+1)+'. '+short(safe(x.name),10)+' '+x.n).join('  '):'';$('don').hidden=!$('don').textContent;
   const all=[...(cur&&!cur.bot?[cur]:[]),...line];$('none').hidden=all.length>0;$('list').replaceChildren(...all.map(p=>{const li=row(p.name,'Retirer',()=>leave(p.id)),b=document.createElement('button');b.textContent='Exclure';b.onclick=()=>ban(p.id,p.name);li.append(b);return li}));
   $('noban').hidden=bans.size>0;$('bans').replaceChildren(...[...bans].map(([id,n])=>row(n,'Réautoriser',()=>{bans.delete(id);saveBans();lists()})));
 }
@@ -535,9 +535,8 @@ for(const k of ['fol','mus','snd','bub','voix'])$(k).onclick=()=>{cfg[k]=!cfg[k]
 $('lang').onclick=()=>{cfg.lang=cfg.lang==='en'?'fr':'en';show()};$('next').onclick=skip;
 $('files').onchange=e=>{if(!e.target.files.length)return;const n=own.length;own=[...own,...e.target.files];e.target.value='';keep('own',own);if(!n){song=0;play()}title();kept();sortLove()};
 $('love').onchange=e=>{if(!e.target.files[0])return;loveFile=e.target.files[0];keep('love',loveFile);kept();readLove()};
-$('s1').onclick=()=>$('q1').click();$('s2').onclick=()=>$('q2').click();
+$('s1').onclick=()=>$('q1').click();
 $('q1').onchange=e=>{const f=e.target.files[0];if(!f)return;wake();loveFile=f;keep('love',f);kept();readLove();e.target.value='';if(!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Ça marche !':'It works!',label:''})};
-$('q2').onchange=e=>{wake();$('files').onchange(e)};
 $('hear').onclick=()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love');endLove();return}if(loveFile&&!loveBuf&&slow){slow.muted=false}startLove()};
 $('wipe').onclick=()=>{own=[];loveFile=loveBuf=null;loveSt='';player?.pause();if(love>0)endLove();keep('own');keep('love');$('files').value=$('love').value='';song=0;beat=0;title();kept()};
 Promise.all(['own','love'].map(k=>idb('readonly',s=>s.get(k)))).then(([o,l])=>{if(o?.length&&!own.length)own=o;if(l&&!loveFile){loveFile=l;readLove()}title();kept();sortLove()}).catch(()=>{});
