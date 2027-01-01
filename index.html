@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prime Time FC</title>
-<meta name="claude:search" content="Vertical penalty shootout game for TikTok LIVE on a phone. Followers comment RED or BLUE to join, then a number from 1 to 6 to aim at one of six zones in the goal, while the other team votes where the keeper dives. Shootouts run by themselves, with a follower check, an insult filter, music and host settings in French. Stadium view behind the shooter. Interactive live football game.">
+<meta name="claude:search" content="Vertical penalty shootout game for TikTok LIVE on a phone. Followers comment RED or BLUE to join, then a number from 1 to 6 to aim at one of six zones in the goal, while the other team votes where the keeper dives. Only people who comment take shots; with no players the game waits. A voice announces each shot, with a follower check, an insult filter, music and host settings in French. Stadium view behind the shooter. Interactive live football game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@600;700&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -46,7 +46,7 @@ li button,.step button{background:#dfeae2;color:#14251a}
 <p id="cta">Follow + comment <i>RED</i> or <i>BLUE</i></p>
 <p id="tip">Shoot or dive: comment a number, 1 to 6</p>
 <form class="row" id="add"><input id="name" placeholder="Pseudo d'un abonné" autocomplete="off" autocapitalize="off" aria-label="Pseudo à ajouter"><button class="r" value="0">Red</button><button class="b" value="1">Blue</button></form>
-<div class="row" id="bar"><p id="top"></p><button id="demo" lang="fr">Test</button><button id="open" lang="fr">Réglages</button></div>
+<div class="row" id="bar"><p id="top"></p><button id="demo" lang="fr" hidden>Test</button><button id="open" lang="fr">Réglages</button></div>
 </footer>
 <dialog id="set" lang="fr">
 <h2>Chat automatique</h2>
@@ -65,7 +65,7 @@ li button,.step button{background:#dfeae2;color:#14251a}
 <p id="noban">Personne n'est exclu.</p><ul id="bans"></ul>
 <h2>Son</h2>
 <p>Touche l'écran une fois après l'ouverture du jeu pour activer le son.</p>
-<div class="row" style="margin-bottom:8px"><button id="mus"></button><button id="snd"></button></div>
+<div class="row" style="margin-bottom:8px"><button id="mus"></button><button id="snd"></button><button id="voice"></button></div>
 <div class="row step"><span>Volume de la musique</span><button data-k="vol" data-d="-1" aria-label="Moins">−</button><output id="o-vol"></output><button data-k="vol" data-d="1" aria-label="Plus">+</button></div>
 <h2>Tirs au but</h2>
 <p>Zones : 1, 2, 3 en haut, 4, 5, 6 en bas. Sans chat connecté, touche la zone choisie par le tireur.</p>
@@ -109,7 +109,7 @@ const KIT=['#d3203a','#1f49c9'],DARK=['#9c1129','#14318f'],TEAM=['RED','BLUE'],S
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('foot-'+k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem('foot-'+k,JSON.stringify(v))}catch{}};
-const cfg={aim:12,shots:5,fol:true,snd:true,mus:true,vol:5,words:'',...load('cfg',{})};
+const cfg={aim:12,shots:5,fol:true,snd:true,mus:true,voice:true,vol:5,words:'',...load('cfg',{})};
 const LIM={aim:[6,30],shots:[3,10],vol:[1,10]},CAP=50;
 const inClaude=!!window.claude||/claude/.test(location.hostname);
 let roster=new Map(),bans=new Map(load('bans',[])),fans=new Set(),goals=new Map(load('goals',[]));
@@ -132,7 +132,7 @@ function audio(){
   const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=noise;s.loop=true;f.type='bandpass';f.frequency.value=650;f.Q.value=.5;s.connect(f).connect(amb);s.start();
   nextAt=ac.currentTime+.1;setInterval(music,60);levels();ac.resume();
 }
-function levels(){if(!ac)return;const n=ac.currentTime;sfx.gain.setTargetAtTime(cfg.snd?1:0,n,.05);amb.gain.setTargetAtTime(cfg.snd?.045:0,n,.3);mus.gain.setTargetAtTime(cfg.mus?cfg.vol*.07:0,n,.1)}
+function levels(){if(!ac)return;const n=ac.currentTime;sfx.gain.setTargetAtTime(cfg.snd?1:0,n,.05);amb.gain.setTargetAtTime(cfg.snd?.045:0,n,.3);mus.gain.setTargetAtTime(cfg.mus?cfg.vol*.07*(duck?.35:1):0,n,.1)}
 function note(bus,f,at,d,v,type,to=f,cut=0){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,at);o.frequency.exponentialRampToValueAtTime(to,at+d);a.gain.setValueAtTime(.0001,at);a.gain.linearRampToValueAtTime(v,at+.006);a.gain.exponentialRampToValueAtTime(.001,at+d);
   if(cut){const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=cut;o.connect(l).connect(a)}else o.connect(a);a.connect(bus);o.start(at);o.stop(at+d+.02)}
 function hiss(bus,at,d,v,type,freq,q=.7,swell=false){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;
@@ -162,6 +162,15 @@ function music(){
   }
 }
 const whistle=n=>{for(let i=0;i<n;i++)setTimeout(()=>tone(2300,.22,.06,'square',2150),i*280)};
+/* Voix du commentateur : celle du téléphone. Elle annonce seulement les tirs des vrais joueurs */
+let duck=0,woke=false;
+const synth=window.speechSynthesis;
+function speak(s){
+  if(!cfg.voice||!synth||!woke)return;
+  synth.cancel();const u=new SpeechSynthesisUtterance(s.replace(/[^\p{L}\p{N}\s.,!'-]/gu,' '));u.lang='en-US';u.rate=1.1;
+  const id=++duck,end=()=>{if(id===duck){duck=0;levels()}};u.onend=u.onerror=end;setTimeout(end,5000);levels();synth.speak(u);
+}
+function wakeVoice(){if(woke||!synth)return;woke=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)} // iPhone : la voix doit démarrer sur un appui
 const say=(s,d=3)=>{$('feed').textContent=s;feedT=d};
 
 
@@ -171,7 +180,7 @@ const count=k=>[...roster.values()].filter(p=>p.team===k).length;
 const newLook=()=>({num:Math.floor(rnd(2,99)),skin:pick(SKIN),hair:pick(HAIR)});
 function join(id,name,team){
   if(bans.has(id))return false;
-  if(roster.has(id)){roster.get(id).seen=match;return true}
+  if(roster.has(id)){const p=roster.get(id);p.seen=match;p.idle=false;return true}
   if(Filter(name,extra()))name='Player '+(++alias);
   team??=count(0)<=count(1)?0:1;
   if(count(team)>=CAP){say(TEAM[team]+' is full, try again later');return false}
@@ -184,16 +193,16 @@ function ban(id,name){
   bans.set(id,Filter(name,extra())?'Pseudo masqué':name);saveBans();
   const on=roster.has(id),mine=cur?.id===id;leave(id);
   if(on){say('Red card! Keep the chat clean');whistle(1)}
-  if(mine){cur.name=TEAM[turn]+' bot';cur.bot=true;cur.id='bot'}
+  if(mine){if(phase==='aim')nextShot();else{cur.name='Player';cur.id=''}}
 }
 /* Zones : 0 1 2 en haut, 3 4 5 en bas (1 à 6 à l'écran). Une zone écrite dans le chat : tir si c'est ton tour, plongeon si l'autre équipe tire, sinon gardé pour ton prochain tir */
 function choose(id,d){
-  const p=roster.get(id);if(!p)return;p.seen=match;
+  const p=roster.get(id);if(!p)return;p.seen=match;p.idle=false;
   if(phase==='aim'&&cur.id===id){aim=d;t=Math.min(t,2.5);say(p.name+' is ready')}
   else if(phase==='aim'&&p.team!==turn)dives.set(id,d);
   else if(p.team===turn||phase!=='aim')p.next=d;
 }
-function power(id){const p=roster.get(id);if(!p)return;p.power=true;say(p.name+' has a PRIME shot!');tone(440,.4,.08,'sawtooth',1300)}
+function power(id){const p=roster.get(id);if(!p)return;p.power=true;p.idle=false;say(p.name+' has a PRIME shot!');tone(440,.4,.08,'sawtooth',1300)}
 
 /* Séance */
 function newMatch(){
@@ -201,30 +210,34 @@ function newMatch(){
   if(live)for(const [id,p] of [...roster])if(p.seen<match-3)roster.delete(id);
   phase='intro';t=2.4;big='SHOOTOUT';sub=cfg.shots+' shots each';lists();whistle(1);
 }
+/* Seuls de vrais joueurs tirent. Équipe vide : un joueur de l'autre équipe tire pour elle. Personne : le jeu attend */
+const ready=k=>[...roster.values()].filter(p=>p.team===k&&!p.idle).sort((a,b)=>a.last-b.last);
 function nextShot(){
-  const line=[...roster.values()].filter(p=>p.team===turn).sort((a,b)=>a.last-b.last);
-  const p=line[0];big=sub='';shot=null;dives.clear();
-  if(p){p.last=++order;cur={...p,bot:false};aim=p.next;p.next=null;t=aim===null?cfg.aim:4}
-  else{cur={id:'bot',name:TEAM[turn]+' bot',team:turn,bot:true,...newLook()};aim=null;t=4}
-  phase='aim';
+  const p=ready(turn)[0]||ready(1-turn)[0];big=sub='';shot=null;cur=null;aim=null;dives.clear();
+  if(!p){phase='wait';big='COMMENT 1-6';sub='to shoot';return}
+  p.last=++order;cur={...p,team:turn};aim=p.next;p.next=null;t=aim===null?cfg.aim:4;phase='aim';
+  if(p.team!==turn)say(p.name+' shoots for '+TEAM[turn]);
+  if(aim===null)speak(p.name+', your turn');
 }
+function skip(){const r=roster.get(cur.id),n=cur.name;if(r)r.idle=true;nextShot();say(n+' did not pick a zone')}
 function shoot(){
   const votes=[0,0,0,0,0,0];for(const d of dives.values())votes[d]++;
   const top=Math.max(...votes),any=[0,1,2,3,4,5],dive=top?pick(any.filter(i=>votes[i]===top)):pick(any);
-  const d=aim??pick(any),r=roster.get(cur.id),pw=!!r?.power;if(r)r.power=false;
+  const d=aim,r=roster.get(cur.id),pw=!!r?.power;if(r)r.power=false;
   const x=Math.random(),hit=d===dive?(pw?.3:.85):d%3===dive%3?(pw?0:.3):0; // bonne zone, ou bon côté mais mauvaise hauteur
   let out='goal';
   if(x<hit)out='save';else if(!pw&&x>.92)out=d<3?(d===1||Math.random()<.5?'over':'post'):d===4?'goal':'post';
   const s=d%3-1,hi=d<3;
   shot={d,dive,out,pw,votes:top,tx:out==='post'?s*1.01:s*.67+rnd(-.14,.14),ty:out==='over'?1.35:hi?rnd(.66,.84):rnd(.16,.34)};
-  phase='run';t=.9;
+  phase='run';t=.9;speak(cur.name+' shoots');
 }
 function settle(){
   const ok=shot.out==='goal',k=turn;res[k].push(ok);phase='res';t=3;
   big={goal:'GOAL!',save:'SAVED!',post:'POST!',over:'MISSED!'}[shot.out];
   sub=ok?cur.name+' scores':shot.out==='save'&&shot.votes?TEAM[1-k]+' keeper stops it':cur.name;
+  speak({goal:'Goal! '+cur.name+' scores!',save:'Saved by the keeper!',post:'Off the post!',over:'Over the bar!'}[shot.out]);
   if(ok){
-    if(!cur.bot&&!cur.id.startsWith('demo:')){const o=goals.get(cur.id)||{n:0};goals.set(cur.id,{name:cur.name,n:o.n+1});save('goals',[...goals].sort((a,b)=>b[1].n-a[1].n).slice(0,50));lists()}
+    if(cur.id&&!cur.id.startsWith('demo:')){const o=goals.get(cur.id)||{n:0};goals.set(cur.id,{name:cur.name,n:o.n+1});save('goals',[...goals].sort((a,b)=>b[1].n-a[1].n).slice(0,50));lists()}
     crowd(2.8,.8);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.28,.12,'triangle'),i*110));setTimeout(claps,900);shake=still?0:.35;confetti(k,60);
   }else{if(shot.out==='post')clang();else if(shot.out==='save')thump(.4);crowd(1.8,.45);tone(300,.5,.06,'triangle',150)}
 }
@@ -236,7 +249,7 @@ function winner(){
 }
 function after(){
   const w=winner();
-  if(w>=0){phase='end';t=7;big=TEAM[w]+' WIN';sub='Next shootout soon';whistle(3);crowd(2.8,.7);setTimeout(claps,800);confetti(w,110);return}
+  if(w>=0){phase='end';t=7;big=TEAM[w]+' WIN';sub='Next shootout soon';speak(TEAM[w].toLowerCase()+' team wins!');whistle(3);crowd(2.8,.7);setTimeout(claps,800);confetti(w,110);return}
   turn=1-turn;if(res[0].length===res[1].length&&res[0].length===cfg.shots)say('Sudden death!',4);nextShot();
 }
 let secs=-1;
@@ -245,9 +258,10 @@ function step(dt){
   if(feedT>0&&(feedT-=dt)<=0)$('feed').textContent='';
   fx=fx.filter(f=>(f.l-=dt)>0);for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt}
   if(phase==='aim'){const s=Math.ceil(t);if(s!==secs&&s<=3&&s>0)tone(700,.06,.05,'sine');secs=s}
+  if(phase==='wait'){if(ready(0).length||ready(1).length)nextShot();return}
   if(t>0)return;
   if(phase==='intro')nextShot();
-  else if(phase==='aim'){shoot();whistle(1)}
+  else if(phase==='aim'){if(aim===null)skip();else{shoot();whistle(1)}}
   else if(phase==='run'){phase='fly';t=.5;thump(.6)}
   else if(phase==='fly')settle();
   else if(phase==='res')after();
@@ -329,7 +343,7 @@ function ball(){
 }
 function keeper(){
   const k=1-turn,kit=k?'#ff9d2e':'#ffd23f',dk=k?'#b56a12':'#b98d12',z=gh/3.9;let x=gx,y=gy+4,rot=0,arms=.5;
-  if(phase==='aim'||phase==='run')x+=still?0:Math.sin(clock*2.6)*gw*.08;
+  if(phase==='aim'||phase==='run'||phase==='wait')x+=still?0:Math.sin(clock*2.6)*gw*.08;
   if(shot&&(phase==='fly'||phase==='res'||phase==='end')){
     const q=ease(phase==='fly'?1-t/.5:1),s=shot.dive%3-1,hi=shot.dive<3,down=phase==='fly'?0:Math.min(1,(3-t)/.5);
     x=gx+s*gw*.4*q;rot=s*(hi?.8+.5*down:1.35)*q;arms=.5+(s||hi?1.7:-.6)*q;y=gy+4-gh*(hi?(s?.3:.2):.02)*q*(1-down);
@@ -348,7 +362,7 @@ function draw(){
   if(!bg)return;g.save();if(shake>0)g.translate(rnd(-4,4),rnd(-4,4));g.drawImage(bg,0,0,W,H);
   const inside=shot&&phase!=='fly'&&shot.out==='goal'&&phase!=='run';
   if(inside)ball();keeper();goalFrame();
-  if(phase==='aim'){
+  if(phase==='aim'||phase==='wait'){
     const n=[0,0,0,0,0,0];for(const d of dives.values())n[d]++;const q=gh*.125,best=Math.max(...n);
     g.strokeStyle='#ffffffb0';g.lineWidth=2;g.setLineDash([7,6]);g.beginPath();for(const s of [-1,1]){g.moveTo(gx+s*gw/3,gy-gh);g.lineTo(gx+s*gw/3,gy)}g.moveTo(gx-gw,gy-gh/2);g.lineTo(gx+gw,gy-gh/2);g.stroke();g.setLineDash([]);
     for(let i=0;i<6;i++){const [x,y]=spot(i);disc(x,y,q+3,'#14251a');disc(x,y,q,n[i]&&n[i]===best?'#ffd23f':'#fff');
@@ -360,8 +374,8 @@ function draw(){
   if(phase==='aim'&&cur){
     const y=by+U*2.15<H-64?by+U*1.95:H-66,x=W*.66;
     text(short(cur.name),x,by+U*.95,38,'#fff',DARK[cur.team],W*.6);
-    text(aim!==null?'READY':cur.bot?'steps up':'Comment 1 to 6',x,by+U*.95+34,24,'#ffd23f','#0e2c17',W*.6);
-    const max=aim!==null||cur.bot?4:cfg.aim,w=W*.5;pill(x-w/2,by+U*.95+54,w,10,5,'#0e2c17b0');pill(x-w/2,by+U*.95+54,Math.max(10,w*clamp(t/max,0,1)),10,5,t<3?'#ff6a3d':'#ffd23f');
+    text(aim!==null?'READY':'Comment 1 to 6',x,by+U*.95+34,24,'#ffd23f','#0e2c17',W*.6);
+    const max=aim!==null?4:cfg.aim,w=W*.5;pill(x-w/2,by+U*.95+54,w,10,5,'#0e2c17b0');pill(x-w/2,by+U*.95+54,Math.max(10,w*clamp(t/max,0,1)),10,5,t<3?'#ff6a3d':'#ffd23f');
   }
   for(const f of fx){g.save();g.fillStyle=f.c;g.translate(f.x*W,f.y*H);g.rotate(f.l*6);g.fillRect(-5,-3,10,6);g.restore()}
   if(big){const y=gy+gh*.62;text(big,W/2,y,phase==='intro'||phase==='end'?76:88,shot?.out==='goal'||phase==='end'?'#ffd23f':'#fff');if(sub)text(sub,W/2,y+58,32)}
@@ -386,25 +400,25 @@ function lists(){
   $('none').hidden=roster.size>0;$('list').replaceChildren(...[...roster.values()].map(p=>{const li=row(`${p.name} (${TEAM[p.team]})`,'Retirer',()=>leave(p.id)),b=document.createElement('button');b.textContent='Exclure';b.onclick=()=>ban(p.id,p.name);li.append(b);return li}));
   $('noban').hidden=bans.size>0;$('bans').replaceChildren(...[...bans].map(([id,n])=>row(n,'Réautoriser',()=>{bans.delete(id);saveBans();lists()})));
 }
-function show(){for(const k of ['aim','shots','vol'])$('o-'+k).textContent=cfg[k];$('fol').textContent='Abonnés seulement : '+(cfg.fol?'oui':'non');$('mus').textContent='Musique : '+(cfg.mus?'oui':'non');levels();$('snd').textContent='Bruitages : '+(cfg.snd?'oui':'non');$('cta').firstChild.data=cfg.fol?'Follow + comment ':'Comment ';save('cfg',cfg)}
+function show(){for(const k of ['aim','shots','vol'])$('o-'+k).textContent=cfg[k];$('fol').textContent='Abonnés seulement : '+(cfg.fol?'oui':'non');$('mus').textContent='Musique : '+(cfg.mus?'oui':'non');levels();$('snd').textContent='Bruitages : '+(cfg.snd?'oui':'non');$('voice').textContent='Voix : '+(cfg.voice?'oui':'non');$('cta').firstChild.data=cfg.fol?'Follow + comment ':'Comment ';save('cfg',cfg)}
 for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{const k=b.dataset.k;cfg[k]=clamp(cfg[k]+ +b.dataset.d,...LIM[k]);show()};
-$('fol').onclick=()=>{cfg.fol=!cfg.fol;show()};$('mus').onclick=()=>{cfg.mus=!cfg.mus;show()};$('snd').onclick=()=>{cfg.snd=!cfg.snd;show()};
+$('fol').onclick=()=>{cfg.fol=!cfg.fol;show()};$('mus').onclick=()=>{cfg.mus=!cfg.mus;show()};$('voice').onclick=()=>{cfg.voice=!cfg.voice;if(!cfg.voice)synth?.cancel();show()};$('snd').onclick=()=>{cfg.snd=!cfg.snd;show()};
 $('words').oninput=()=>{cfg.words=$('words').value;save('cfg',cfg)};
 $('again').onclick=()=>{newMatch();$('set').close()};
 $('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();
 $('add').onsubmit=e=>{e.preventDefault();const s=$('name').value.trim().replace(/^@/,'');if(!s)return;const id=s.toLowerCase();join(id,s,+(e.submitter?.value||0));$('name').value=''};
 cv.onclick=e=>{ // mode manuel : toucher une zone du but tire pour le joueur en cours
-  if(live||phase!=='aim'||cur.bot)return;const q=cv.getBoundingClientRect(),x=(e.clientX-q.left-gx)/gw,y=(gy-e.clientY+q.top)/gh;
+  if(live||phase!=='aim')return;const q=cv.getBoundingClientRect(),x=(e.clientX-q.left-gx)/gw,y=(gy-e.clientY+q.top)/gh;
   if(y>-.15&&y<1.1)choose(cur.id,(x<-.33?0:x>.33?2:1)+(y>.5?0:3))};
 let lock=null;async function awake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}}
-addEventListener('pointerdown',()=>{try{audio()}catch(x){console.warn(x)}awake()});
+addEventListener('pointerdown',()=>{try{audio();wakeVoice()}catch(x){console.warn(x)}awake()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 
 /* Chat TikTok, par Euler Stream */
 let ws=null,want=false,live=false,tries=0,timer=0,asked=0;const likes=new Map();
 const STOP={4400:'Pseudo ou réglage refusé.',4401:'Clé refusée. Vérifie ta clé Euler Stream.',4403:'Ta clé ne permet pas cette connexion.',4423:'Ce live est restreint, le chat n\'est pas lisible.',4429:'Trop de connexions avec cette clé.'};
 const state=s=>{$('state').textContent=s};
-const setLive=v=>{live=v;$('add').hidden=v;$('demo').hidden=v&&!demo&&!!ws};
+const setLive=v=>{live=v;$('add').hidden=v;$('demo').hidden=!inClaude};
 function onEvent(type,d){
   const u=d?.user;if(!u)return;const id=String(u.uniqueId||u.userId||'').toLowerCase(),name=u.nickname||u.uniqueId;if(!id||!name)return;
   if(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isAnchor)fans.add(id);
@@ -417,8 +431,8 @@ function onEvent(type,d){
     const low=c.toLowerCase(),r=/\b(red|rouge|rojo)\b|🔴|❤️/u.test(low),b=/\b(blue|bleu|azul)\b|🔵|💙/u.test(low),play=/\b(play|join|joue|jouer)\b/.test(low);
     const m=low.match(/(?<![\d.,])[1-6](?![\d.,])/),d3=m?+m[0]-1:null;
     if(roster.has(id)){roster.get(id).seen=match;if(d3!==null)choose(id,d3)}
-    else if(r||b||play){
-      if(ok())join(id,name,r===b?undefined:r?0:1);
+    else if(r||b||play||/^\s*[1-6]\s*$/.test(c)){ // un chiffre seul suffit pour entrer et tirer
+      if(ok()){if(join(id,name,r===b?undefined:r?0:1)&&d3!==null)choose(id,d3)}
       else if(clock-asked>4){asked=clock;say((Filter(name,extra())?'Hey':name)+', follow first, then comment again')}
     }
   }else if(type==='WebcastLikeMessage'){
@@ -445,7 +459,7 @@ function connect(){
     timer=setTimeout(connect,off?30000:Math.min(30000,2000*tries));
   };
 }
-/* Test : un faux chat d'une minute et demie, passé par le même code que le vrai. Rien n'est gardé ensuite. */
+/* Test, seulement dans l'aperçu Claude, jamais à l'adresse publique : un faux chat d'une minute et demie, passé par le même code que le vrai. Rien n'est gardé ensuite. */
 let demo=0;
 const TIP=$('tip').textContent;
 function stopDemo(){
@@ -456,7 +470,7 @@ function stopDemo(){
   $('demo').textContent='Test';$('tip').textContent=TIP;say('Test finished');
 }
 function startDemo(){
-  if(live||demo)return;
+  if(!inClaude||live||demo)return;
   const F=['Test Leo','Test Mia','Test Noah','Test Sara','Test Adam','Test Emma','Test Yanis','Test Zoe'];
   const ev=(type,n,x={},f=true)=>onEvent(type,{user:{uniqueId:'demo:'+n,nickname:n},userIdentity:{isFollowerOfAnchor:f},...x});
   const chat=(n,c,f)=>ev('WebcastChatMessage',n,{comment:c},f);
@@ -476,7 +490,7 @@ $('conn').onclick=()=>{
   save('uid',$('uid').value);save('key',$('key').value);begin();
 };
 $('uid').value=load('uid','');$('key').value=load('key','');$('words').value=cfg.words;
-if(inClaude){$('inClaude').hidden=false;$('chat').hidden=true}
+if(inClaude){$('demo').hidden=false;$('inClaude').hidden=false;$('chat').hidden=true}
 
 function start(d){
   if(d?.roster)for(const p of d.roster){p.seen=1;roster.set(p.id,p)}

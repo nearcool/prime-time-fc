@@ -44,7 +44,7 @@ li span,.step span{flex:1;overflow:hidden;text-overflow:ellipsis}li button,.step
 <div class="row" id="snds" lang="fr"><button id="s1">Mettre le son Allô doudou</button><input id="q1" type="file" accept="video/*,audio/*,.mp4,.mov,.mp3,.m4a,.wav" tabindex="-1" aria-hidden="true"></div>
 <div id="hand"><form class="row" id="add" lang="fr"><input id="name" placeholder="Pseudo d'un abonné" autocomplete="off" autocapitalize="off" aria-label="Pseudo à ajouter"><button>Ajouter</button></form>
 <div class="row" lang="fr"><button class="y" id="yes" style="flex:1">Ça rentre</button><button class="n" id="no" style="flex:1">Refusé</button></div></div>
-<div class="row" style="margin-top:8px" lang="fr"><p id="top"></p><button id="demo">Test</button><button id="open">Réglages</button></div>
+<div class="row" style="margin-top:8px" lang="fr"><p id="top"></p><button id="demo" hidden>Test</button><button id="open">Réglages</button></div>
 </footer>
 <dialog id="set" lang="fr">
 <h2>Chat automatique</h2>
@@ -110,22 +110,20 @@ const load=(k,d,p='club-')=>{try{return JSON.parse(localStorage.getItem(p+k))??d
 const save=(k,v,p='club-')=>{try{localStorage.setItem(p+k,JSON.stringify(v))}catch{}};
 const cfg={vote:18,fol:true,snd:true,mus:true,vol:6,lang:'fr',bub:true,voix:true,words:'',...load('cfg2',{})};
 const LIM={vote:[6,40],vol:[1,10]},FULL=18,inClaude=!!window.claude||/claude/.test(location.hostname);
-const TXT={fr:{cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',say:'écris-moi un truc',conv:'Convaincu',
+const TXT={fr:{cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',ask:'Écris un message pour rentrer !',say:'écris-moi un truc',conv:'Convaincu',
  g:['Rentre','Allô doudou','Mégaphone','Vire','Vire tout','Club à ton nom','Joue le vigile','Club à ton nom + vigile'],
  b:{enter:n=>[n,'rentre direct !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
  hello:n=>n+' vous dit bonsoir !',chez:n=>'Chez '+n,
  ok:['Bon. Allez, rentre.','Tu m\'as eu. Entre.','Ok, mais tu danses !','Vite, avant que je change d\'avis.','T\'es marrant toi. Entre.'],ko:['J\'ai lu deux fois. C\'est toujours non !','Bien tenté, mais c\'est non.','Reviens avec une meilleure excuse.','Même ma mère, je l\'ai refusée.','Non. Et bonne soirée.'],
  first:['Convaincs-moi.','Pourquoi toi ?','Je t\'écoute.','T\'as dix secondes.'],again:['Tu l\'as déjà dit.','Je suis pas sourd.'],
- any:['Mouais.','Continue…','Et alors ?','J\'hésite.','C\'est tout ?','Pas mal. Encore.','Je note.'],
- bots:['Je connais le DJ !','J\'ai oublié ma veste dedans','Mon pote est à l\'intérieur','Je danse trop bien','Steuplaît chef','J\'ai ramené une pizza']},
-en:{cta:n=>`Club ${n}/${FULL} · Write to get in`,ctaF:'followers',inn:'Inside',yes:'YES',no:'NO',join:n=>n+' joins the line',fol:n=>n+', follow to join the line',wel:n=>'Welcome '+n+'! Talk to the bouncer',card:'Kicked out. Keep the chat clean',full:'FULL HOUSE!',night:'New night starting',line:'The line is full, try again soon',top:'Regulars',none:'Convince the bouncer to get in',don:'Top gifts: ',don0:'A gift starts an animation',test:'TEST MODE: simulated chat, not real viewers',end:'Test finished',say:'say something',conv:'Convinced',
+ any:['Mouais.','Continue…','Et alors ?','J\'hésite.','C\'est tout ?','Pas mal. Encore.','Je note.']},
+en:{cta:n=>`Club ${n}/${FULL} · Write to get in`,ctaF:'followers',inn:'Inside',yes:'YES',no:'NO',join:n=>n+' joins the line',fol:n=>n+', follow to join the line',wel:n=>'Welcome '+n+'! Talk to the bouncer',card:'Kicked out. Keep the chat clean',full:'FULL HOUSE!',night:'New night starting',line:'The line is full, try again soon',top:'Regulars',none:'Convince the bouncer to get in',don:'Top gifts: ',don0:'A gift starts an animation',test:'TEST MODE: simulated chat, not real viewers',end:'Test finished',ask:'Write a message to get in!',say:'say something',conv:'Convinced',
  g:['Get in','Hello baby','Megaphone','Kick one','Kick all','Club in your name','Be the bouncer','Your club + bouncer'],
  b:{enter:n=>[n,'walks right in!'],love:n=>['Hello baby?','with love from '+n],mega:n=>[n,'write your message!'],kick:(n,x)=>[x+', out!','kicked by '+n],clear:n=>['EVERYBODY OUT!','swept away by '+n],name:n=>['Chez '+n,'the club is yours!'],boss:n=>[n+' is the bouncer!','write YES or NO to decide']},
  hello:n=>n+' says good evening!',chez:n=>'Chez '+n,
  ok:['Fine. Get in.','You got me. Go.','Ok, but you have to dance!','Quick, before I change my mind.','You are funny. Go in.'],ko:['I read it twice. Still no!','Nice try. No.','Come back with a better excuse.','I even refused my mother.','No. Good night.'],
  first:['Convince me.','Why you?','I am listening.','You have ten seconds.'],again:['You said that already.','I am not deaf.'],
- any:['Meh.','Go on…','So what?','Not sure yet.','Is that all?','Not bad. More.','Noted.'],
- bots:['I know the DJ!','I left my jacket inside','My friend is in there','I dance so well','Please boss','I brought a pizza']}};
+ any:['Meh.','Go on…','So what?','Not sure yet.','Is that all?','Not bad. More.','Noted.']}};
 /* Ce que le vigile comprend : mots, points de conviction, réponses */
 const IDEAS=[
  [/\b(stp|svp|steuplait|s il (te|vous) plait|please|pls|merci|thanks|bonsoir|bonjour|hello|salut)\b/,16,{fr:['La politesse, j\'aime bien.','Au moins t\'es poli.'],en:['Manners. I like that.','At least you are polite.']}],
@@ -141,7 +139,7 @@ const IDEAS=[
 const GIFTS=[1,10,15,30,150,199,250,400],ACT=['enter','love','mega','kick','clear','name','boss','both'];
 const T=()=>TXT[cfg.lang];
 let line=[],inside=[],cur=null,plea='',pleaT=0,score=30,said=new Set(),talk='',shows=[],love=0,club=null,boss=null,lastMsg=new Map(),don=new Map(load('don',{t:0}).t>Date.now()-432e5?load('don').d:[]),bans=new Map(load('bans',[])),fans=new Set(),regs=new Map(load('regs',[]));
-let phase='arrive',t=1,verdict=null,bubble='',night=1,bots=0,alias=0,W=0,H=0,clock=0,feedT=0,fx=[],ac=null,live=false;
+let phase='arrive',t=1,verdict=null,bubble='',night=1,alias=0,W=0,H=0,clock=0,feedT=0,fx=[],ac=null,live=false;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)],ease=x=>x*x*(3-2*x);
 const short=(s,n=13)=>[...s].length>n?[...s].slice(0,n-1).join('')+'…':s;
 const safe=n=>Filter(n,extra())?'Invité':n;
@@ -268,15 +266,16 @@ function join(id,name,msg=''){
   if(bans.has(id)||cur?.id===id||line.some(p=>p.id===id)||inside.some(p=>p.id===id))return false;
   if(line.length>=40){say(T().line);return false}
   if(Filter(name,extra()))name='Invité '+(++alias);
-  line.push({id,name:String(name).trim().slice(0,30)||'Invité '+(++alias),bot:false,msg,...look()});
+  line.push({id,name:String(name).trim().slice(0,30)||'Invité '+(++alias),msg,...look()});
   say(T().join(name));tone(660,.12,.07,'triangle',990);
-  if(cur?.bot&&phase==='plead')t=Math.min(t,1.5);lists();return true;
+  lists();return true;
 }
 function leave(id){line=line.filter(p=>p.id!==id);inside=inside.filter(p=>p.id!==id);if(cur?.id===id){cur=null;nextGuest()}lists()}
 function saveBans(){save('bans',[...bans].filter(([i])=>!i.startsWith('demo:')))}
 function ban(id,name){const on=cur?.id===id||line.some(p=>p.id===id)||inside.some(p=>p.id===id);bans.set(id,Filter(name,extra())?'Pseudo masqué':name);saveBans();leave(id);if(on)say(T().card)}
+/* Seuls de vrais spectateurs passent devant le vigile. File vide : le jeu attend */
 function nextGuest(){
-  cur=line.shift()||{id:'bot'+(++bots),name:'Bot '+bots,bot:true,msg:pick(T().bots),...look()};
+  cur=line.shift()||null;if(!cur){phase='wait';plea=bubble=talk='';verdict=null;lists();return}
   score=Math.round(rnd(22,42));vlast='';said=new Set();plea='';verdict=null;bubble='';talk=pick(T().first);phase='arrive';t=1.1;lists();
 }
 const plain=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`-]/g,' ').replace(/\s+/g,' ').trim();
@@ -309,25 +308,26 @@ function saveDon(){save('don',{t:Date.now(),d:[...don].filter(([i])=>!i.startsWi
 /* Chaque animation passe à son tour. d = durée */
 const LAST={enter:3,love:LOVE_T,mega:12,kick:4,clear:5.5,name:5,boss:4.5};
 function begins(s){
+  if(s.a==='kick'&&!inside.some(p=>p.id!==s.id))s.a='enter'; // personne à virer : le donateur rentre
   s.d=LAST[s.a];s.k=0;if(cfg.lang==='fr')speak({enter:'Laissez passer !',love:'Allô doudou ?',mega:'Écoutez bien !',kick:'Dehors !',clear:'Tout le monde dehors !',name:'Le club change de nom !',boss:'C\'est toi le vigile !'}[s.a],true);s.txt=T().b[s.a](short(s.name),'');
   if(s.a==='enter'){
     let p=cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id);
-    if(!p)p={id:s.id,name:s.name,bot:false,...look()};
-    if(!inside.includes(p)){line=line.filter(q=>q!==p);if(p===cur){cur=null;seat(p);nextGuest()}else{if(inside.length>=FULL)inside.splice(Math.max(0,inside.findIndex(q=>q.bot)),1);seat(p)}regular(p)}
+    if(!p)p={id:s.id,name:s.name,...look()};
+    if(!inside.includes(p)){line=line.filter(q=>q!==p);if(p===cur){cur=null;seat(p);nextGuest()}else{if(inside.length>=FULL)inside.splice(0,1);seat(p)}regular(p)}
     p.vip=true;s.p=p;p.pop=2;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*90));crowd(1.5,.5);lists();
   }
   if(s.a==='love'){s.p={...(cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id)||look())};if(!loveFile)for(let j=0;j<2;j++)for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?950:760,.07,.09,'sine'),j*900+i*70);startLove()}
   if(s.a==='mega'){const m=lastMsg.get(s.id);if(m&&clock-m.t<45){s.msg=m.s;s.d=8}else if(s.id.startsWith('hand:')){s.msg=T().hello(s.name);s.d=7}tone(300,.5,.1,'sawtooth',900)}
   if(s.a==='kick'){
-    let c=inside.filter(p=>p.id!==s.id);if(!c.length){const p={id:'bot'+(++bots),name:'Bot '+bots,bot:true,...look()};seat(p);c=[p]}
-    const m=plain(lastMsg.get(s.id)?.s||'');s.p=c.find(p=>!p.bot&&m.includes(plain(p.name)))||pick(c);s.txt=T().b.kick(short(s.name),short(s.p.name));inside=inside.filter(p=>p!==s.p);tone(900,.9,.1,'sine',120);thump(.6)
+    const c=inside.filter(p=>p.id!==s.id);
+    const m=plain(lastMsg.get(s.id)?.s||'');s.p=c.find(p=>m.includes(plain(p.name)))||pick(c);s.txt=T().b.kick(short(s.name),short(s.p.name));inside=inside.filter(p=>p!==s.p);tone(900,.9,.1,'sine',120);thump(.6)
   }
   if(s.a==='clear'){s.out=inside.map(p=>({...p}));inside=[];for(let i=0;i<6;i++)setTimeout(()=>{if(cfg.snd&&ac)hiss(sfx,ac.currentTime,.5,.5,'bandpass',1400,.6,true)},i*650)}
   if(s.a==='name'){club={name:s.name,t:600};crowd(2.6,.8);[392,523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35,.12,'triangle'),i*130));confetti(90)}
   if(s.a==='boss'){boss={id:s.id,name:s.name,t:75};tone(110,.7,.2,'sawtooth',220);crowd(1.5,.5)}
 }
 function confetti(n){if(!still)for(let i=0;i<n;i++)fx.push({x:rnd(0,1),y:rnd(-.4,0),vx:rnd(-.05,.05),vy:rnd(.15,.35),l:5,c:pick(TOP)})}
-function regular(p){if(!p.bot&&!/^(demo|hand):/.test(p.id)){const o=regs.get(p.id)||{n:0};regs.set(p.id,{name:p.name,n:o.n+1});save('regs',[...regs].sort((a,b)=>b[1].n-a[1].n).slice(0,50))}}
+function regular(p){if(!/^(demo|hand):/.test(p.id)){const o=regs.get(p.id)||{n:0};regs.set(p.id,{name:p.name,n:o.n+1});save('regs',[...regs].sort((a,b)=>b[1].n-a[1].n).slice(0,50))}}
 function timers(dt){
   if(love>0&&(love-=dt)<=0)endLove();
   if(club&&(club.t-=dt)<=0)club=null;
@@ -346,8 +346,8 @@ function step(dt){
   clock+=dt;if(shows[0]?.a!=='love')t-=dt;if(feedT>0&&(feedT-=dt)<=0)$('feed').textContent='';
   fx=fx.filter(f=>(f.l-=dt)>0);for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt}
   for(const p of inside)p.pop=Math.max(0,(p.pop||0)-dt*2);
-  timers(dt);if(phase==='plead')speak(talk);if(t>0)return;
-  if(phase==='arrive'){phase='plead';t=cur.bot?line.length?3:8:cfg.vote;if(cur.msg)argue(cur.msg)}
+  timers(dt);if(phase==='plead')speak(talk);if(phase==='wait'){if(line.length)nextGuest();return}if(t>0)return;
+  if(phase==='arrive'){phase='plead';t=cfg.vote;if(cur.msg)argue(cur.msg)}
   else if(phase==='plead'){if(boss&&!boss.w){boss.w=1;t=8;talk=boss.name+' ?';return}phase='think';t=1.3;for(let i=0;i<9;i++)setTimeout(()=>thump(.12+i*.02),i*130)}
   else if(phase==='think'){if(boss)boss.w=0;decide()}
   else if(phase==='verdict')settle();
@@ -482,7 +482,7 @@ function draw(){
   const D=inside.map(p=>{const row=p.slot%3,c=Math.floor(p.slot/3);return{p,x:W*(.1+c*.16)+(row-1)*W*.022,y:F*(.64+row*.155)}}).sort((a,b)=>a.y-b.y);
   if(love>0){g.fillStyle='#ff6f9a30';g.fillRect(0,0,W,F)}
   for(const {p,x,y} of D){const z=F*.078*(1+p.pop*.3),b=Math.sin(bt+p.beat*.2);who(x,y-Math.abs(b)*z*.25,z,p,{arms:[1.6+b*.9,1.6-b*.9],tilt:b*.07,face:b>0?1:-1})}
-  for(const {p,x,y} of D)if(!p.bot)text(short(p.name,9),x,y+5,13,'#fff3dc','#2a0c16',W*.17);
+  for(const {p,x,y} of D)text(short(p.name,9),x,y+5,13,'#fff3dc','#2a0c16',W*.17);
   if(love>0&&!still)for(let i=0;i<14;i++){const q=(clock*.16+i*.37)%1;heart(W*((i*.173)%1)+Math.sin(clock*2+i)*9,F*(1.05-q*1.15),5+i%4*3,'#ff8fb0',1-q*.7)}
   const S0=shows[0];if(S0?.p&&S0.a==='enter'){const e=D.find(d=>d.p===S0.p);if(e){g.fillStyle='#ffe9a860';g.beginPath();g.moveTo(e.x-8,0);g.lineTo(e.x+8,0);g.lineTo(e.x+42,e.y+6);g.lineTo(e.x-42,e.y+6);g.fill();who(e.x,e.y,F*.09,e.p,{arms:2.7,face:1})}}
   g.restore();
@@ -507,10 +507,11 @@ function draw(){
   if(boss)text(short(boss.name),bxx,G+U*.02,19,'#ffcf5c','#2a0c16',W*.34);
   if(phase==='plead'||phase==='think'){
     const bw=W*.38,bx=wait-bw/2+W*.03,by=gy+U*.86;box(g,bx,by,bw,20,10,'#2a0c16');box(g,bx+3,by+3,Math.max(14,(bw-6)*score/100),14,7,score>60?'#2aa77d':score>35?'#e9a63a':'#d3402f');text(T().conv+' '+score+' %',bx+bw/2,by+10.5,14,'#fff','#2a0c16');
-    const mx=cur.bot?8:cfg.vote;if(phase==='plead'&&!boss){box(g,bx,by+23,Math.max(8,bw*clamp(t/mx,0,1)),5,2,'#ffd24a')}
-    if(plea)bubbleAt(plea,W*.25,headG,W*.46,'#2a0c16','#ffe7b0',.12);else if(phase==='plead'&&!cur.bot&&!cur.msg)bubbleAt('…',W*.25,headG,W*.3,'#2a0c16','#ffe7b0',.12);
+    const mx=cfg.vote;if(phase==='plead'&&!boss){box(g,bx,by+23,Math.max(8,bw*clamp(t/mx,0,1)),5,2,'#ffd24a')}
+    if(plea)bubbleAt(plea,W*.25,headG,W*.46,'#2a0c16','#ffe7b0',.12);else if(phase==='plead'&&!cur.msg)bubbleAt('…',W*.25,headG,W*.3,'#2a0c16','#ffe7b0',.12);
     bubbleAt(phase==='think'?'Hmm…':talk,W*.74,headB,W*.48,'#2a0c16','#fff8ea',-.32);
   }
+  if(phase==='wait')bubbleAt(T().ask,W*.74,headB,W*.48,'#2a0c16','#fff8ea',-.32);
   if(phase==='verdict'){bubbleAt(bubble,W*.72,headB,W*.52,verdict?'#0d5c43':'#9c1a1a','#fff8ea',-.3);text((verdict?T().yes:T().no)+' !',W*.24,Math.min(headG-24,F+sh+H*.07),H*.1,verdict?'#5fe3b4':'#ff6b5e','#2a0c16',W*.42)}
   if(phase==='full'){text(T().full,W/2,F*.5,52,'#ffd24a');text(T().night,W/2,F*.5+44,24)}
   show1(shows[0]);
@@ -526,7 +527,7 @@ function row(name,label,fn){const li=document.createElement('li'),s=document.cre
 function lists(){
   const best=[...regs.values()].sort((a,b)=>b.n-a.n).slice(0,3);$('top').textContent=best.length?T().top+': '+best.map(x=>(Filter(x.name,extra())?'Invité':short(x.name))+' '+x.n).join(', '):T().none;
   const dn=[...don.values()].sort((a,b)=>b.n-a.n).slice(0,3);$('don').textContent=demo?T().test:dn.length?T().don+dn.map((x,i)=>(i+1)+'. '+short(safe(x.name),10)+' '+x.n).join('  '):'';$('don').hidden=!$('don').textContent;
-  const all=[...(cur&&!cur.bot?[cur]:[]),...line];$('none').hidden=all.length>0;$('list').replaceChildren(...all.map(p=>{const li=row(p.name,'Retirer',()=>leave(p.id)),b=document.createElement('button');b.textContent='Exclure';b.onclick=()=>ban(p.id,p.name);li.append(b);return li}));
+  const all=[...(cur?[cur]:[]),...line];$('none').hidden=all.length>0;$('list').replaceChildren(...all.map(p=>{const li=row(p.name,'Retirer',()=>leave(p.id)),b=document.createElement('button');b.textContent='Exclure';b.onclick=()=>ban(p.id,p.name);li.append(b);return li}));
   $('noban').hidden=bans.size>0;$('bans').replaceChildren(...[...bans].map(([id,n])=>row(n,'Réautoriser',()=>{bans.delete(id);saveBans();lists()})));
 }
 function show(){for(const k of ['vote','vol'])$('o-'+k).textContent=cfg[k];$('fol').textContent='Abonnés seulement : '+(cfg.fol?'oui':'non');$('mus').textContent='Musique : '+(cfg.mus?'oui':'non');$('snd').textContent='Bruitages : '+(cfg.snd?'oui':'non');$('lang').textContent='Langue du jeu : '+(cfg.lang==='en'?'anglais':'français');document.documentElement.lang=cfg.lang;$('voix').textContent='Voix du vigile : '+(cfg.voix?'oui':'non');$('bub').textContent='Afficher les messages au vigile : '+(cfg.bub?'oui':'non');$('count').textContent='';GIFTS.forEach((c,i)=>{$('g'+i).lastChild.data=T().g[i]});kept();levels();title();save('cfg2',cfg);lists()}
@@ -544,7 +545,7 @@ GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.create
 {const d=document.createElement('p');d.id='don';$('menu').append(d)}
 $('words').oninput=()=>{cfg.words=$('words').value;save('cfg2',cfg)};
 $('again').onclick=()=>{newNight();$('set').close()};$('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();
-$('add').onsubmit=e=>{e.preventDefault();const s=$('name').value.trim().replace(/^@/,'');if(s)join(s.toLowerCase(),s,T().bots[Math.floor(Math.random()*T().bots.length)]);$('name').value=''};
+$('add').onsubmit=e=>{e.preventDefault();const s=$('name').value.trim().replace(/^@/,'');if(s)join(s.toLowerCase(),s);$('name').value=''};
 for(const [b,v] of [['yes',true],['no',false]])$(b).onclick=()=>{if(cur&&(phase==='plead'||phase==='think'||phase==='arrive'))decide(v)};
 let lock=null;async function awake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}}
 const wake=()=>{try{const first=!ac;audio();if(first){lbus=ac.createGain();lbus.connect(ac.destination);voices();readLove();play()}unlock()}catch(x){console.warn(x)}awake()};
@@ -552,7 +553,7 @@ for(const e of ['pointerdown','touchend','click'])addEventListener(e,wake,{passi
 
 /* Chat TikTok, par Euler Stream */
 let ws=null,want=false,tries=0,timer=0,asked=-9,demo=0;
-const setLive=v=>{live=v;$('hand').hidden=v;$('demo').hidden=v&&!demo&&!!ws};
+const setLive=v=>{live=v;$('hand').hidden=v;$('demo').hidden=!inClaude};
 function onEvent(type,d){
   const u=d?.user;if(!u)return;const id=String(u.uniqueId||u.userId||'').toLowerCase(),name=u.nickname||u.uniqueId;if(!id||!name||bans.has(id))return;
   if(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isAnchor)fans.add(id);const ok=!cfg.fol||fans.has(id);
@@ -593,14 +594,14 @@ $('conn').onclick=()=>{
   save('uid',$('uid').value,'foot-');save('key',$('key').value,'foot-');begin();
 };
 
-/* Test : un faux chat, passé par le même code que le vrai. Rien n'est gardé ensuite. */
+/* Test, seulement dans l'aperçu Claude, jamais à l'adresse publique : un faux chat, passé par le même code que le vrai. Rien n'est gardé ensuite. */
 function stopDemo(){
   if(!demo)return;clearInterval(demo);demo=0;const is=p=>p.id.startsWith('demo:');line=line.filter(p=>!is(p));inside=inside.filter(p=>!is(p));
   shows=shows.filter(s=>!is(s));if(boss&&is(boss))boss=null;if(club?.demo)club=null;if(love>0)endLove();for(const m of [bans,don,lastMsg])for(const k of [...m.keys()])if(k.startsWith('demo:'))m.delete(k);for(const k of [...fans])if(k.startsWith('demo:'))fans.delete(k);
   if(cur&&is(cur))nextGuest();setLive(false);$('demo').textContent='Test';show();say(T().end);
 }
 $('demo').onclick=()=>{
-  if(demo)return stopDemo();if(live)return;
+  if(demo)return stopDemo();if(!inClaude||live)return;
   const N=['Leo','Mia','Noah','Sara','Adam','Emma','Yanis','Zoe'].map(n=>'Test '+n),ev=(ty,n,x={},f=true)=>onEvent(ty,{user:{uniqueId:'demo:'+n,nickname:n},userIdentity:{isFollowerOfAnchor:f},...x}),chat=(n,c,f)=>ev('WebcastChatMessage',n,{comment:c},f);
   const gf=(n,c)=>ev('WebcastGiftMessage',n,{repeatEnd:1,repeatCount:c===10?10:1,giftDetails:{giftType:1,diamondCount:c===10?1:c,giftName:c===10?'Rose':''}});
   const fr=cfg.lang==='fr',say3=fr?['stp chef laisse moi rentrer','c est mon anniversaire','j ai ramené une pizza','je danse trop bien','mdr t es marrant','je suis abonné']:['please boss let me in','it is my birthday','I brought pizza','I dance so well','lol you are funny','I follow you'];
@@ -610,10 +611,10 @@ $('demo').onclick=()=>{
 };
 const is2=n=>n.startsWith('Test ');
 $('uid').value=load('uid','','foot-');$('key').value=load('key','','foot-');$('words').value=cfg.words;
-if(inClaude){$('inClaude').hidden=false;$('chat').hidden=true}
+if(inClaude){$('demo').hidden=false;$('inClaude').hidden=false;$('chat').hidden=true}
 function start(d){if(d?.line)line=d.line;if(d?.inside)inside=d.inside;if(d?.name)$('name').value=d.name;song=Math.floor(Math.random()*4);show();nextGuest();if(!inClaude&&$('uid').value&&$('key').value)begin();requestAnimationFrame(n=>{tick=n;loop(n)})}
 const real=p=>p&&!p.id.startsWith('demo:');
-window.claude?.hot?.snapshot?.(()=>({line:[cur,...line].filter(p=>p&&real(p)&&!p.bot),inside:inside.filter(real),name:$('name').value}));
+window.claude?.hot?.snapshot?.(()=>({line:[cur,...line].filter(p=>p&&real(p)),inside:inside.filter(real),name:$('name').value}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start({});
 }
 </script></body></html>
