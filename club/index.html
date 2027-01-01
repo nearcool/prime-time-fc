@@ -42,6 +42,8 @@ html.pc{background:#0c0306;overflow:hidden}html.pc body{width:540px;height:960px
 html.pc.large #win{display:block;position:fixed;right:20px;top:20px;width:170px;min-height:56px;font-size:15px;line-height:1.2;z-index:5}
 /* Vue 3D */
 html:not(.d3) #gl{display:none}
+#mute{position:fixed;z-index:9;left:50%;bottom:12%;transform:translateX(-50%);width:86%;max-width:440px;min-height:58px;background:#e5264b;color:#fff;font-size:20px;box-shadow:0 0 0 4px #fff}#mute[hidden]{display:none}
+.d3 body #snds{position:absolute;z-index:4}.d3 footer{position:static}.d3 #open{z-index:3}.d3 #snds{left:7%;right:7%;bottom:4%;margin:0}.d3 #snds:has(#s1[hidden]){display:none}
 @font-face{font-family:Lilita;font-weight:400 900;src:url(../penalty/lilita-one.woff2) format("woff2")}@font-face{font-family:Nunito;font-weight:900;src:url(../penalty/nunito.woff2) format("woff2")}
 .d3 body{background:#1c0f45;position:relative}.d3 main{position:absolute;inset:0}.d3 #song,.d3 #top,.d3 #don{display:none}.d3 footer{position:absolute;right:0;top:0;padding:0;background:none;z-index:3}
 .d3 #open{position:absolute;right:12px;top:30px;width:40px;min-height:40px;padding:0;font-size:0;background:#14103ab0}.d3 #open::after{content:'⚙️';font-size:20px}
@@ -556,7 +558,7 @@ function draw(){
 }
 /* Vue 3D, avec ?3d dans l'adresse : même jeu, autre dessin */
 const D3=window.Velours3D?.({g,text,bubbleAt,heart,rose,box,short,T,show1,state:()=>({W,H,clock,phase,t,verdict,cur,line,inside,love,boss,club,shows,fx,score,plea,talk,bubble,mouth,FULL,fol:cfg.fol,vote:cfg.vote,STAY,bpm:own.length?120:SONGS[song%4].bpm})});
-if(D3){FONT='Lilita';for(const e of [$('hand'),$('s1').parentElement])$('set').prepend(e);{const q=document.createElement('button');q.id='x3';q.textContent='Fermer';q.onclick=()=>$('set').close();$('set').prepend(q)}}
+if(D3){FONT='Lilita';$('set').prepend($('hand'));{const q=document.createElement('button');q.id='x3';q.textContent='Fermer';q.onclick=()=>$('set').close();$('set').prepend(q)}}
 const ro=new ResizeObserver(()=>{if(D3){const m=cv.parentElement,z=m.getBoundingClientRect().width/m.clientWidth*Math.min(devicePixelRatio||1,2);if(!z)return;W=m.clientWidth;H=m.clientHeight;cv.width=W*z;cv.height=H*z;g.setTransform(z,0,0,z,0,0);F=H*.42;G=H*.82;U=W*.1;return}const d=Math.min(devicePixelRatio||1,2),r=cv.parentElement.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);F=H*.41;G=H*.82;U=Math.min(W*.1,H*.078);DX=W*.84;paint();draw()});ro.observe(cv.parentElement);
 document.fonts?.load('400 30px Limelight').then(()=>{if(W)paint()}).catch(()=>{});
 let tick=0;function loop(n){let dt=Math.min(.1,(n-tick)/1000);tick=n;for(;dt>0;dt-=1/60)step(Math.min(dt,1/60));D3?D3.draw():draw();requestAnimationFrame(loop)}
@@ -589,8 +591,10 @@ let sure=0;$('zero').onclick=()=>{const b=$('zero');if(!sure){b.textContent='Sû
 $('again').onclick=()=>{newNight();$('set').close()};$('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();
 $('add').onsubmit=e=>{e.preventDefault();const s=$('name').value.trim().replace(/^@/,'');if(s)join(s.toLowerCase(),s);$('name').value=''};
 for(const [b,v] of [['yes',true],['no',false]])$(b).onclick=()=>{if(cur&&(phase==='plead'||phase==='think'||phase==='arrive'))decide(v)};
-let lock=null;async function awake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}}
+const newFans=new Set();let lock=null;async function awake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}}
 const wake=()=>{try{const first=!ac;audio();if(first){lbus=ac.createGain();lbus.connect(ac.destination);voices();readLove();play()}unlock()}catch(x){console.warn(x)}awake()};
+/* Le navigateur bloque le son tant qu'on n'a pas touché la page : le dire en grand */
+{const q=document.createElement('button');q.id='mute';q.lang='fr';q.textContent='🔇 Clique ici pour activer le son';q.onclick=()=>wake();document.body.append(q);setInterval(()=>{q.hidden=ac?.state==='running'},400)}
 for(const e of ['pointerdown','touchend','click'])addEventListener(e,wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 
 /* Chat TikTok, par Euler Stream */
@@ -599,7 +603,9 @@ const setLive=v=>{live=v;$('hand').hidden=v;$('demo').hidden=!inClaude};
 function onEvent(type,d){
   const u=d?.user;if(!u)return;const id=String(u.uniqueId||u.userId||'').toLowerCase(),name=u.nickname||u.uniqueId;if(!id||!name||bans.has(id))return;
   if(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isAnchor)fans.add(id);const ok=!cfg.fol||fans.has(id);
-  if(type==='WebcastSocialMessage'){if(/follow/i.test(JSON.stringify(d.common?.displayText||''))||+d.action===1){fans.add(id);if(!Filter(name,extra()))say(T().wel(name))}}
+  if(type==='WebcastSocialMessage'){if(/follow/i.test(JSON.stringify(d.common?.displayText||''))||+d.action===1){fans.add(id);if(!Filter(name,extra()))say(T().wel(name));
+    /* Un nouvel abonné lance Allô doudou, une seule fois par personne */
+    if(!bans.has(id)&&!newFans.has(id)){newFans.add(id);shows.push({a:'love',id,name:safe(name),label:cfg.lang==='fr'?'vient de s\'abonner':'just followed'})}}}
   else if(type==='WebcastChatMessage'){
     const c=String(d.comment||'').trim();if(!c)return;if(Grave(c,extra())||THREAT.test(plainWords(c)))return ban(id,name);if(Filter(c,extra()))return;
     lastMsg.set(id,{s:[...c].slice(0,90).join(''),t:clock});if(lastMsg.size>400)lastMsg.delete(lastMsg.keys().next().value);
