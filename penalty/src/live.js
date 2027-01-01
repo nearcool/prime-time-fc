@@ -4,7 +4,7 @@ const get=k=>{try{return JSON.parse(localStorage.getItem('foot-'+k))||''}catch{r
 const STOP={4400:'Pseudo ou réglage refusé.',4401:'Clé refusée. Vérifie ta clé Euler Stream.',4403:'Ta clé ne permet pas cette connexion.',4423:'Ce live est restreint, le chat n\'est pas lisible.',4429:'Trop de connexions avec cette clé.'};
 // one TikTok event -> {type:'chat'|'gift'|'follow', id, name, follower, text, count} or null
 export function read(type,d){
-  const u=d?.user,id=String(u?.uniqueId||u?.userId||'').toLowerCase().slice(0,60),name=String(u?.nickname||u?.uniqueId||'');if(!id||!name)return null;
+  const u=d?.user,id=String(u?.uniqueId||u?.userId||u?.idStr||u?.displayId||'').toLowerCase().slice(0,60),name=String(u?.nickname||u?.uniqueId||u?.displayId||'');if(!id||!name)return null;
   const o={id,name,follower:!!(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isMutualFollowingWithAnchor||d.userIdentity?.isSubscriberOfAnchor||d.userIdentity?.isAnchor||+u.followInfo?.followStatus>0)};
   if(type==='WebcastChatMessage')return{...o,type:'chat',text:String(d.comment||'').normalize('NFKC').trim()};
   if(type==='WebcastSocialMessage')return/follow/i.test(JSON.stringify(d.common?.displayText||''))||+d.action===1?{...o,type:'follow'}:null;
