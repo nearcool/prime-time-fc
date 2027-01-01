@@ -36,7 +36,18 @@ ul{list-style:none;margin:0 0 8px;padding:0}li{display:flex;align-items:center;g
 li span,.step span{flex:1;overflow:hidden;text-overflow:ellipsis}li button,.step button{background:#f0dfbe;color:#2a0c16}
 .wrap{flex-wrap:wrap;margin-bottom:8px}.step{margin-bottom:8px}.step output{width:44px;text-align:center}.step button{width:46px;padding:0}
 #state{margin-top:10px}[hidden]{display:none!important}
-</style></head><body>
+/* Ordinateur : cadre vertical 9:16 au milieu de l'écran */
+#win{display:none}
+html.pc{background:#0c0306;overflow:hidden}html.pc body{width:540px;height:960px;margin:0 auto}
+html.pc.large #win{display:block;position:fixed;right:20px;top:20px;width:170px;min-height:56px;font-size:15px;line-height:1.2;z-index:5}
+</style></head><body><button id="win" lang="fr">Ouvrir en fenêtre 9:16</button>
+<script>
+if(matchMedia('(pointer:fine)').matches){
+  const e=document.documentElement,fit=()=>{const z=Math.min(innerWidth/540,innerHeight/960);e.classList.add('pc');document.body.style.zoom=z;document.body.style.marginTop=Math.max(0,(innerHeight/z-960)/2)+'px';e.classList.toggle('large',innerWidth-540*z>440)};
+  fit();addEventListener('resize',fit);
+  document.getElementById('win').onclick=()=>{const t=Math.min(960,screen.availHeight-90);window.open(location.href,'velours','popup,width='+Math.round(t*9/16)+',height='+t)};
+}
+</script>
 <header><div><h1>Le Velours</h1><p id="song"></p></div><div id="count"></div></header>
 <div id="menu"><p id="cta"></p></div>
 <main><canvas id="c" aria-label="Nightclub entrance with a bouncer"></canvas><div id="feed" role="status"></div></main>
