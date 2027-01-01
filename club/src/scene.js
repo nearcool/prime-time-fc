@@ -125,7 +125,7 @@ function draw(){
   const fan=S?.a==='fan'&&S.k!==undefined,fs=still?0:Math.sin(k*Math.PI*1.75),groove=(c,i,o=1)=>{const turn=Math.floor(k/3.5)%2;c.P.position.y+=Math.abs(fs)*.17;c.P.rotation.z=-fs*.09*o;c.P.rotation.y+=fs*.25;turn?arms(c,2.5+fs*.25*o,2.5-fs*.25*o):arms(c,1.7+fs*.85*o,1.7-fs*.85*o);c.L[0].rotation.x=fs*.4;c.L[1].rotation.x=-fs*.4;c.head.rotation.z=fs*.12;c.mouth.scale.y=.9};
   if(fan){const c=get(S.p);rest(c);c.P.scale.setScalar(.72*Math.max(.01,v));c.P.position.set(.25,-ST,4.55);groove(c,0)}
   // street
-  const q=cl(1-t/(phase==='arrive'?1.1:3.4)),BX=.62,GX=-.95,GZ=1.15,yes=phase==='verdict'&&verdict,no=phase==='verdict'&&!verdict;
+  const q=cl(1-t/(phase==='arrive'?.7:2.7)),BX=.62,GX=-.95,GZ=1.15,yes=phase==='verdict'&&verdict,no=phase==='verdict'&&!verdict;
   rest(bouncer);bouncer.P.position.set(BX,-ST,.95);bouncer.hip.position.y=HY+Math.sin(c0*1.8)*.012;bouncer.P.rotation.y=-.18;bouncer.crown.visible=!!boss;
   if(yes){arms(bouncer,.5,1.75);bouncer.P.rotation.y=.25;bouncer.mouth.scale.y=.8}else if(no){bouncer.A[0].rotation.set(-1.5,0,-.35);bouncer.head.rotation.y=still?0:Math.sin(clock*12)*.35;bouncer.P.rotation.y=-.5}else if(cur)bouncer.P.rotation.y=-.42;
   if(fan&&!yes&&!no)groove(bouncer,1,-1);
@@ -150,7 +150,7 @@ function draw(){
   const[hx,hy]=head(GX,GZ,2.35),[bx,by]=head(BX,.95,2.75),[fx,fy]=at(GX,-ST,GZ);
   if(cur&&phase!=='arrive'&&(phase!=='verdict'||q<.45))text(short(cur.name),fx,fy+18,21,cur.vip?'#ffe03b':'#fff','#1a1030',W*.36);
   if(phase==='plead'||phase==='think'){
-    const bw=W*.36,x=cl(fx-bw/2,8,W),y=fy+34;box(g,x,y,bw,20,10,'#14203f');box(g,x+3,y+3,Math.max(14,(bw-6)*s.score/100),14,7,s.score>60?'#2aa77d':s.score>35?'#f58a3a':'#d3402f');text(T().conv+' '+s.score+' %',x+bw/2,y+10.5,13,'#fff','#14203f');
+    const bw=W*.36,x=cl(fx-bw/2,8,W),y=fy+34;box(g,x,y,bw,20,10,'#14203f');box(g,x+3,y+3,Math.max(14,(bw-6)*s.score/100),14,7,s.score>20?'#2aa77d':s.score>9?'#f58a3a':'#d3402f');text(T().conv+' '+s.score+' %',x+bw/2,y+10.5,13,'#fff','#14203f');
     if(phase==='plead'&&!boss)box(g,x,y+23,Math.max(8,bw*cl(t/s.vote)),5,2,'#8df2d4');
     if(s.plea)bubbleAt(s.plea,hx-W*.04,hy,W*.44,'#14203f','#ffe7b0',.1);else if(phase==='plead'&&!cur?.msg)bubbleAt('…',hx,hy,W*.3,'#14203f','#ffe7b0',.1);
     bubbleAt(phase==='think'?'Hmm…':s.talk,bx+W*.17,by,W*.46,'#14203f','#fff',-.25)}
