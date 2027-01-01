@@ -160,8 +160,10 @@ let sure=0;$('new').onclick=()=>{const b=$('new');if(!sure){b.textContent='Sure?
 
 /* ---------- TikTok LIVE chat ---------- */
 // "3", "3!!", "coin 3": one single digit from 1 to 6. One waiting shot per viewer, a new comment changes its corner
-const ASK=$('ask').textContent,followers=new Set();let nt=0,asked=-9,live=false;
-const note=s=>{$('ask').textContent=s;$('ask').className='note';clearTimeout(nt);nt=setTimeout(()=>{$('ask').textContent=ASK;$('ask').className=''},3200)};
+const ASKS=[$('ask').textContent,'ABONNE-TOI POUR JOUER !'],followers=new Set();let nt=0,asked=-9,live=false;
+const note=s=>{$('ask').textContent=s;$('ask').className='note';clearTimeout(nt);nt=setTimeout(()=>{nt=0;headline()},3200)};
+// the big line above the goal alternates, a notice from the chat goes first
+let turn=0;const headline=()=>{if(nt)return;$('ask').textContent=ASKS[turn%2];$('ask').className=turn%2?'sub':''};setInterval(()=>{turn++;headline()},5000);
 const heard=(n,t,r)=>{$('last').textContent='Dernier commentaire : '+n+' « '+(Filter(t)?'…':[...t].slice(0,30).join(''))+' » → '+r};
 function onEvent(e){
   const name=Filter(e.name)?'Player':[...e.name.replace(/\s+/g,' ').trim()].slice(0,14).join('')||'Player',k='@'+e.id;if(e.follower)followers.add(e.id);
