@@ -113,7 +113,7 @@ function draw(){
 
   // dance floor
   const tags=[];spot.visible=false;
-  for(const p of inside){const c=get(p),[x,z]=slot(p.slot),b=Math.sin(bt+p.beat*.2),star=S?.a==='enter'&&S.p===p,q=.56*(1+(p.pop||0)*.3)*(star?1+.25*v:1);rest(c);c.P.scale.setScalar(q);c.P.position.set(x,Math.abs(b)*.14*(star?2:1),z);c.P.rotation.y=b*.22;c.P.rotation.z=b*.05;arms(c,star?2.7:1.6+b*.9,star?2.7:1.6-b*.9);c.L[0].rotation.x=b*.25;c.L[1].rotation.x=-b*.25;
+  for(const p of inside){const c=get(p),[x,z]=slot(p.slot),b=Math.sin(bt+p.beat*.2),star=S?.a==='enter'&&S.p===p,q=.56*(1+(p.pop||0)*.3)*(star?1+.25*v:1),out=cl((s.STAY-(p.age||0))/.6,.01,1);rest(c);c.P.scale.setScalar(q*out);c.P.position.set(x,Math.abs(b)*.14*(star?2:1)+(1-out)*.5,z);c.P.rotation.y=b*.22+(1-out)*9;c.P.rotation.z=b*.05;arms(c,star?2.7:1.6+b*.9,star?2.7:1.6-b*.9);c.L[0].rotation.x=b*.25;c.L[1].rotation.x=-b*.25;
     if(star){spot.visible=true;spot.position.set(x,3.9,z);spot.material.opacity=.42*v}tags.push([p,x,z])}
   // gifts played in 3D
   boot.visible=broom.visible=false;

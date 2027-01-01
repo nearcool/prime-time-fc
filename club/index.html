@@ -51,7 +51,7 @@ html:not(.d3) #gl{display:none}
 .d3 #feed{top:25.5%;background:#17103ae0;font:900 15px/1.4 Nunito,sans-serif;z-index:2}.d3 #x3{float:right;margin-bottom:10px}.d3 #set .row{clear:both;margin-bottom:10px}
 </style></head><body><button id="win" lang="fr">Ouvrir en fenêtre 9:16</button>
 <script>
-if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?c8a9dd84"><\/script>')}
+if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?73d1897a"><\/script>')}
 if(matchMedia('(pointer:fine)').matches){
   const e=document.documentElement,fit=()=>{const z=Math.min(innerWidth/540,innerHeight/960);e.classList.add('pc');document.body.style.zoom=z;document.body.style.marginTop=Math.max(0,(innerHeight/z-960)/2)+'px';e.classList.toggle('large',innerWidth-540*z>440)};
   fit();addEventListener('resize',fit);
@@ -136,7 +136,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d,p='club-')=>{try{return JSON.parse(localStorage.getItem(p+k))??d}catch{return d}};
 const save=(k,v,p='club-')=>{try{localStorage.setItem(p+k,JSON.stringify(v))}catch{}};
 const cfg={vote:18,fol:true,snd:true,mus:true,vol:6,lang:'fr',bub:true,voix:true,words:'',...load('cfg2',{})};
-const LIM={vote:[6,40],vol:[1,10]},FULL=18,inClaude=!!window.claude||/claude/.test(location.hostname);
+const LIM={vote:[6,40],vol:[1,10]},FULL=18,STAY=30,inClaude=!!window.claude||/claude/.test(location.hostname);
 const TXT={fr:{p3:['Écris ton message pour convaincre le vigile','Abonne-toi pour jouer'],cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',ask:'Écris un message pour rentrer !',say:'écris-moi un truc',conv:'Convaincu',
  g:['Allô doudou','Rentre','Mégaphone','Vire','Vire tout','Club à ton nom','Joue le vigile','Club à ton nom + vigile'],
  b:{enter:n=>[n,'rentre direct !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
@@ -322,7 +322,7 @@ function decide(force){
   verdict=force??Math.random()<score/100;bubble=pick(verdict?T().ok:T().ko);speak(bubble,true);phase='verdict';t=3.6;
   if(verdict){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*100));crowd(1.8,.5)}else{tone(200,.35,.12,'square',140);setTimeout(()=>tone(150,.5,.12,'square',95),260)}
 }
-function seat(p){const used=new Set(inside.map(q=>q.slot));p.slot=[...Array(FULL).keys()].filter(i=>!used.has(i)).sort(()=>Math.random()-.5)[0]??0;p.pop=1;inside.push(p)}
+function seat(p){const used=new Set(inside.map(q=>q.slot));p.slot=[...Array(FULL).keys()].filter(i=>!used.has(i)).sort(()=>Math.random()-.5)[0]??0;p.pop=1;p.age=0;inside.push(p)}
 
 /* Cadeaux */
 function gift(id,name,coins,label,unit=coins){
@@ -345,7 +345,7 @@ function begins(s){
     let p=cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id);
     if(!p)p={id:s.id,name:s.name,...look()};
     if(!inside.includes(p)){line=line.filter(q=>q!==p);if(p===cur){cur=null;seat(p);nextGuest()}else{if(inside.length>=FULL)inside.splice(0,1);seat(p)}regular(p)}
-    p.vip=true;s.p=p;p.pop=2;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*90));crowd(1.5,.5);lists();
+    p.vip=true;s.p=p;p.pop=2;p.age=0;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*90));crowd(1.5,.5);lists();
   }
   if(s.a==='love'){s.p={...(cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id)||look())};if(!loveFile)for(let j=0;j<2;j++)for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?950:760,.07,.09,'sine'),j*900+i*70);startLove()}
   if(s.a==='mega'){const m=lastMsg.get(s.id);if(m&&clock-m.t<45){s.msg=m.s;s.d=8}else if(s.id.startsWith('hand:')){s.msg=T().hello(s.name);s.d=7}tone(300,.5,.1,'sawtooth',900)}
@@ -379,6 +379,8 @@ function step(dt){
   clock+=dt;if(shows[0]?.a!=='love')t-=dt;if(feedT>0&&(feedT-=dt)<=0)$('feed').textContent='';
   fx=fx.filter(f=>(f.l-=dt)>0);for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt}
   for(const p of inside)p.pop=Math.max(0,(p.pop||0)-dt*2);
+  /* Chacun reste STAY secondes dans le club puis disparaît. Le temps s'arrête pendant Allô doudou, qui cache la piste */
+  if(shows[0]?.a!=='love'){for(const p of inside)p.age=(p.age||0)+dt;if(inside.some(p=>p.age>=STAY)){inside=inside.filter(p=>p.age<STAY);tone(700,.18,.05,'triangle',300)}}
   timers(dt);if(phase==='plead')speak(talk);if(phase==='wait'){if(line.length)nextGuest();return}if(t>0)return;
   if(phase==='arrive'){phase='plead';t=cfg.vote;if(cur.msg)argue(cur.msg)}
   else if(phase==='plead'){if(boss&&!boss.w){boss.w=1;t=8;talk=boss.name+' ?';return}phase='think';t=1.3;for(let i=0;i<9;i++)setTimeout(()=>thump(.12+i*.02),i*130)}
@@ -515,7 +517,7 @@ function draw(){
   const r=F*.065,bx=W*.5,by=F*.09;g.strokeStyle='#e9ae4f';g.lineWidth=2;g.beginPath();g.moveTo(bx,0);g.lineTo(bx,by);g.stroke();disc(bx,by,r,'#cfd6d8');g.save();g.beginPath();g.arc(bx,by,r,0,TAU);g.clip();for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++){g.fillStyle=(x*7+y*3+Math.floor(still?0:clock*3)+60)%4?'#00000020':'#ffffffd0';g.fillRect(bx+x*r*.28,by+y*r*.28,r*.25,r*.25)}g.restore();
   const D=inside.map(p=>{const row=p.slot%3,c=Math.floor(p.slot/3);return{p,x:W*(.1+c*.16)+(row-1)*W*.022,y:F*(.64+row*.155)}}).sort((a,b)=>a.y-b.y);
   if(love>0){g.fillStyle='#ff6f9a30';g.fillRect(0,0,W,F)}
-  for(const {p,x,y} of D){const z=F*.078*(1+p.pop*.3),b=Math.sin(bt+p.beat*.2);who(x,y-Math.abs(b)*z*.25,z,p,{arms:[1.6+b*.9,1.6-b*.9],tilt:b*.07,face:b>0?1:-1})}
+  for(const {p,x,y} of D){const z=F*.078*(1+p.pop*.3)*clamp((STAY-(p.age||0))/.6,.01,1),b=Math.sin(bt+p.beat*.2);who(x,y-Math.abs(b)*z*.25,z,p,{arms:[1.6+b*.9,1.6-b*.9],tilt:b*.07,face:b>0?1:-1})}
   for(const {p,x,y} of D)text(short(p.name,9),x,y+5,13,'#fff3dc','#2a0c16',W*.17);
   if(love>0&&!still)for(let i=0;i<14;i++){const q=(clock*.16+i*.37)%1;heart(W*((i*.173)%1)+Math.sin(clock*2+i)*9,F*(1.05-q*1.15),5+i%4*3,'#ff8fb0',1-q*.7)}
   const S0=shows[0];if(S0?.p&&S0.a==='enter'){const e=D.find(d=>d.p===S0.p);if(e){g.fillStyle='#ffe9a860';g.beginPath();g.moveTo(e.x-8,0);g.lineTo(e.x+8,0);g.lineTo(e.x+42,e.y+6);g.lineTo(e.x-42,e.y+6);g.fill();who(e.x,e.y,F*.09,e.p,{arms:2.7,face:1})}}
@@ -553,7 +555,7 @@ function draw(){
   const c=T().inn+' '+inside.length+'/'+FULL;if($('count').textContent!==c){$('count').textContent=c;$('cta').textContent=T().cta(inside.length)+(cfg.fol?' ('+T().ctaF+')':'')}
 }
 /* Vue 3D, avec ?3d dans l'adresse : même jeu, autre dessin */
-const D3=window.Velours3D?.({g,text,bubbleAt,heart,rose,box,short,T,show1,state:()=>({W,H,clock,phase,t,verdict,cur,line,inside,love,boss,club,shows,fx,score,plea,talk,bubble,mouth,FULL,fol:cfg.fol,vote:cfg.vote,bpm:own.length?120:SONGS[song%4].bpm})});
+const D3=window.Velours3D?.({g,text,bubbleAt,heart,rose,box,short,T,show1,state:()=>({W,H,clock,phase,t,verdict,cur,line,inside,love,boss,club,shows,fx,score,plea,talk,bubble,mouth,FULL,fol:cfg.fol,vote:cfg.vote,STAY,bpm:own.length?120:SONGS[song%4].bpm})});
 if(D3){FONT='Lilita';for(const e of [$('hand'),$('s1').parentElement])$('set').prepend(e);{const q=document.createElement('button');q.id='x3';q.textContent='Fermer';q.onclick=()=>$('set').close();$('set').prepend(q)}}
 const ro=new ResizeObserver(()=>{if(D3){const m=cv.parentElement,z=m.getBoundingClientRect().width/m.clientWidth*Math.min(devicePixelRatio||1,2);if(!z)return;W=m.clientWidth;H=m.clientHeight;cv.width=W*z;cv.height=H*z;g.setTransform(z,0,0,z,0,0);F=H*.42;G=H*.82;U=W*.1;return}const d=Math.min(devicePixelRatio||1,2),r=cv.parentElement.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);F=H*.41;G=H*.82;U=Math.min(W*.1,H*.078);DX=W*.84;paint();draw()});ro.observe(cv.parentElement);
 document.fonts?.load('400 30px Limelight').then(()=>{if(W)paint()}).catch(()=>{});
