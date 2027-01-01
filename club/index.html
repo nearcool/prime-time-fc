@@ -84,7 +84,7 @@ if(matchMedia('(pointer:fine)').matches){
 <p>Utilise seulement des musiques que tu as le droit de diffuser : TikTok peut couper un live pour un titre protégé.</p>
 <h2>Accès et filtre</h2>
 <div class="row wrap"><button id="fol"></button><button id="bub"></button><button id="lang"></button></div>
-<p>Une insulte dans le chat : la personne est exclue du jeu. Le jeu ne peut pas effacer un message dans TikTok, active aussi le filtre de mots-clés de ton LIVE.</p>
+<p>Grosse insulte, racisme ou menace dans le chat : la personne est exclue du jeu. Insulte légère, numéro ou compte Snap et Insta : son message n'est pas affiché. Le jeu ne peut pas effacer un message dans TikTok, active aussi le filtre de mots-clés de ton LIVE.</p>
 <label>Mots interdits en plus, séparés par des virgules<textarea id="words" rows="2"></textarea></label>
 <p id="noban">Personne n'est exclu.</p><ul id="bans"></ul>
 <h2>Cadeaux</h2><p>Un cadeau déclenche l'animation du plus gros palier atteint : 20 pièces donnent le mégaphone (15). Chaque rose lance Allô doudou ; dix roses d'un coup font aussi rentrer la personne. Sans chat connecté, touche un cadeau du menu pour le lancer avec le pseudo écrit en bas.</p>
@@ -98,16 +98,16 @@ if(matchMedia('(pointer:fine)').matches){
 </dialog>
 <script>
 /* Filtre : textes normalisés (accents, chiffres à la place des lettres, lettres répétées, espaces glissés) */
-const Filter=(()=>{
+const Grave=(()=>{
   // Cherchés n'importe où, même coupés par des espaces ou des points
   const ANY='encul connard connasse salope salaud batard putain filsdepute nique ta mere|niquetamere|niktamere|tagueule|vatefaire|bougnoul|youpin|negresse|pedophil|suicide|tetue|hitler|nazi|porn|fuck|bitch|nigger|nigga|faggot|asshole|motherf|whore|cocksuck|killyourself|hijodeputa|hijueputa|mierda|cabron|pendejo|maricon|sharmout|charmout|kahba|9ahba|arschloch|hurensohn|vaffanculo|coglion|stronzo'.replace(/ (?=[^|]*\|)/,' ').split(/[| ]+/).filter(w=>w.length>3&&w!=='mere'&&w!=='nique'&&w!=='tetue');
   // Cherchés comme mots entiers, car ils existent dans des mots normaux (dispute, Monique, Connor)
-  const WORD=new Set('con conne pute putes puta puto pd pede tapette gouine nique niquer nik ntm fdp ftg tg bite couille couilles chatte cul merde negre bicot salopes viol violeur pedo sex sexe sexy nude nudes xxx shit cunt dick pussy cock slut rape rapist kys stfu fag coon paki spic chink tranny monkey singe macaco zebi zebbi zob hmar kelb'.split(' '));
+  const WORD=new Set('con conne pute putes puta puto pd pede tapette gouine nique niquer nik ntm fdp ftg tg bite couille couilles chatte cul merde negre bicot salopes viol violeur pedo sex sexe sexy nude nudes xxx shit cunt dick pussy cock slut rape rapist kys stfu fag coon paki spic chink tranny monkey singe macaco zebi zebbi zob hmar kelb salop salops enkule enkuler negro negros tarlouze tarlouzes chinetoque chinetoques heil violer branleur branleuse qahba 9a7ba zamel'.split(' '));
   const one=s=>s.replace(/(.)\1+/g,'$1');
-  const base=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200f\ufeff]/g,'').toLowerCase().replace(/[а]/g,'a').replace(/[е]/g,'e').replace(/[о]/g,'o').replace(/(.)\1{2,}/gu,'$1$1');
+  const base=s=>String(s).normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200f\ufeff]/g,'').toLowerCase().replace(/[а]/g,'a').replace(/[е]/g,'e').replace(/[о]/g,'o').replace(/[рсухтік]/g,c=>({р:'p',с:'c',у:'u',х:'x',т:'t',і:'i',к:'k'}[c])).replace(/(.)\1{2,}/gu,'$1$1');
   const leet=s=>s.replace(/[0134578@$!|]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t',8:'b','@':'a',$:'s','!':'i','|':'i'}[c]));
   return (text,extra=[])=>{
-    const raw=base(text);
+    const raw=base(text).replace(/\bpique[ -]?niques?\b/g,' ');
     if(/[🐒🐵🙈🙉🙊🦍🦧🍌🖕]/u.test(text)||/https?:|www\.|t\.me|\b[\w-]+\.(com|net|org|gg|io|link|xyz)\b/i.test(raw))return true;
     if(raw.split(/[^\p{L}]+/u).some(w=>WORD.has(w)))return true; // mot collé à des chiffres : fdp75
     for(const v of [raw,leet(raw)]){
@@ -122,6 +122,11 @@ const Filter=(()=>{
     return false;
   };
 })();
+/* Racisme et menaces en plusieurs mots : exclu aussi. Insultes légères, vulgarité, numéros et comptes : le message est seulement caché */
+const plainWords=s=>' '+String(s).normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200f\ufeff]/g,'').toLowerCase().replace(/[013457@$]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t','@':'a',$:'s'}[c])).replace(/(.)\1{2,}/gu,'$1').split(/[^\p{L}]+/u).filter(Boolean).join(' ')+' ';
+const THREAT=/ (sales? (arabes?|noire?s?|juifs?|juives?|blancs?|blanches?|races?|musulmans?|chretiens?|chinois|gitans?|roms?|rebeus?|renois?|francais|africains?)|(vais|va|vas) (te |vous |la |le )(tuer|buter|crever|egorger|violer|frapper|planter)|(va|vas|allez) ((?:mourir|crever)(?! de (?:rire|faim|soif|chaud|froid|honte))|te pendre|te tuer|te suicider)|(pends|tue|bute) toi) /;
+const LIGHT=/ (suce|suces|sucer|suceuse|suceur|teubs?|mrd|branle|branler|te baiser|baise|baises|mongols?|mongole|gogols?|gogole|triso|trisos|abrutis?|abrutie|debiles?|cretins?|cretine|idiots?|idiote|imbeciles?|clochards?|clocharde|boloss|bolosse|bouffons?|bouffonne|pouf+iasses?|petasses?|grognasses?|garces?|cassos|trou de balle|trou du|gros porcs?|grosse (vache|truie)|sale (gros|grosse|moche|chien|chienne|porc)|creve (chien|sale)|idiot|moron|loser|dumbass|retarded|snap|snapchat|insta|instagram|telegram|whatsapp) /;
+const Filter=(s,extra=[])=>Grave(s,extra)||THREAT.test(plainWords(s))||LIGHT.test(plainWords(s))||/^ creve $/.test(plainWords(s))||/(\d[ .\-_/]*){9,}/.test(String(s).normalize('NFKC'));
 </script>
 <script>
 {
@@ -594,7 +599,7 @@ function onEvent(type,d){
   if(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isAnchor)fans.add(id);const ok=!cfg.fol||fans.has(id);
   if(type==='WebcastSocialMessage'){if(/follow/i.test(JSON.stringify(d.common?.displayText||''))||+d.action===1){fans.add(id);if(!Filter(name,extra()))say(T().wel(name))}}
   else if(type==='WebcastChatMessage'){
-    const c=String(d.comment||'').trim();if(!c)return;if(Filter(c,extra()))return ban(id,name);
+    const c=String(d.comment||'').trim();if(!c)return;if(Grave(c,extra())||THREAT.test(plainWords(c)))return ban(id,name);if(Filter(c,extra()))return;
     lastMsg.set(id,{s:[...c].slice(0,90).join(''),t:clock});if(lastMsg.size>400)lastMsg.delete(lastMsg.keys().next().value);
     const m=shows[0];if(m?.a==='mega'&&m.id===id&&!m.msg){m.msg=lastMsg.get(id).s;m.d=m.k+7;return}
     if(boss?.id===id&&cur&&phase!=='verdict'){const w=plain(c).split(/[^\p{L}]+/u),y=w.some(x=>['oui','yes','ouais','ok','si'].includes(x)),n=w.some(x=>['non','no','nope','nan'].includes(x));if(y!==n){boss.w=0;decide(y);return}}
