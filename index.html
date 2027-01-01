@@ -88,6 +88,7 @@ const Filter=(()=>{
   return (text,extra=[])=>{
     const raw=base(text);
     if(/[🐒🐵🙈🙉🙊🦍🦧🍌🖕]/u.test(text)||/https?:|www\.|t\.me|\b[\w-]+\.(com|net|org|gg|io|link|xyz)\b/i.test(raw))return true;
+    if(raw.split(/[^\p{L}]+/u).some(w=>WORD.has(w)))return true; // mot collé à des chiffres : fdp75
     for(const v of [raw,leet(raw)]){
       const words=v.split(/[^\p{L}\p{N}]+/u).filter(Boolean),flat=words.join(''),thin=one(flat);
       if(words.some(w=>WORD.has(w)||(one(w)!==w&&WORD.has(one(w)))))return true;
