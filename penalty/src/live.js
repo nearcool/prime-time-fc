@@ -5,8 +5,8 @@ const STOP={4400:'Pseudo ou réglage refusé.',4401:'Clé refusée. Vérifie ta 
 // one TikTok event -> {type:'chat'|'gift'|'follow', id, name, follower, text, count} or null
 export function read(type,d){
   const u=d?.user,id=String(u?.uniqueId||u?.userId||'').toLowerCase().slice(0,60),name=String(u?.nickname||u?.uniqueId||'');if(!id||!name)return null;
-  const o={id,name,follower:!!(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isAnchor)};
-  if(type==='WebcastChatMessage')return{...o,type:'chat',text:String(d.comment||'').trim()};
+  const o={id,name,follower:!!(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isMutualFollowingWithAnchor||d.userIdentity?.isSubscriberOfAnchor||d.userIdentity?.isAnchor||+u.followInfo?.followStatus>0)};
+  if(type==='WebcastChatMessage')return{...o,type:'chat',text:String(d.comment||'').normalize('NFKC').trim()};
   if(type==='WebcastSocialMessage')return/follow/i.test(JSON.stringify(d.common?.displayText||''))||+d.action===1?{...o,type:'follow'}:null;
   // a series of roses sends one event per rose, only the last one counts
   if(type==='WebcastGiftMessage')return d.giftDetails?.giftType===1&&!d.repeatEnd?null:{...o,type:'gift',count:Math.max(1,Math.min(99,+d.repeatCount||1))};

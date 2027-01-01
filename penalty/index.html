@@ -32,7 +32,7 @@ html,body{height:100%;overflow:hidden;background:#14203f;color:#fff;font-family:
 form{display:flex;gap:7px}
 #in{flex:1;min-width:0;height:46px;border:0;border-radius:12px;padding:0 13px;font:19px Lilita,sans-serif;background:#fff;color:#10263c;-webkit-user-select:text;user-select:text}#in::placeholder{color:#5d7890}
 #in:focus-visible,button:focus-visible{outline:3px solid #ffcf33;outline-offset:2px}
-form button{height:46px;border:0;border-radius:12px;font:17px Lilita,sans-serif;padding:0 13px;color:#fff;background:#2a3c6e;white-space:nowrap}form #go{background:#ffb800;color:#3a2300;font-size:19px}form #new{width:58px;padding:0 4px;font-size:15px;line-height:1.05;white-space:normal}form #rose,form #open{padding:0;width:44px}form .sure{background:#d9322e}
+form button{height:46px;border:0;border-radius:12px;font:17px Lilita,sans-serif;padding:0 13px;color:#fff;background:#2a3c6e;white-space:nowrap}form #go{background:#ffb800;color:#3a2300;font-size:19px}form #new{width:58px;padding:0 4px;font-size:15px;line-height:1.05;white-space:normal}form #rose,form #open{padding:0;width:44px}#open{background:#d9322e!important}#open.on{background:#2f9c50!important}form .sure{background:#d9322e}
 #msg{font-size:16px;color:#ffd9a0;padding:0 3px 6px}#msg:empty{display:none}
 dialog{margin:auto;width:min(92vw,400px);max-height:88vh;overflow:auto;border:0;border-radius:18px;background:#fff;color:#14203f;padding:16px}dialog::backdrop{background:#0b1228b0}
 dialog h2{font-weight:400;font-size:25px;margin-bottom:8px}dialog label{display:block;font-size:16px;margin-bottom:9px}dialog input{display:block;width:100%;height:46px;margin-top:4px;border:2px solid #b9c3dc;border-radius:12px;padding:0 12px;font:17px Nunito,sans-serif;color:#14203f;background:#fff;-webkit-user-select:text;user-select:text}
@@ -50,7 +50,7 @@ dialog button{display:block;width:100%;min-height:46px;margin-top:8px;border:0;b
 <dialog id="set"><h2>Réglages</h2>
 <label>Ton pseudo TikTok<input id="uid" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="@tonpseudo"></label>
 <label>Ta clé Euler Stream<input id="key" type="password" autocomplete="off"></label>
-<button type="button" id="conn" class="p">Connecter le chat</button><p id="state" role="status"></p>
+<button type="button" id="conn" class="p">Connecter le chat</button><p id="state" role="status"></p><p id="last"></p>
 <p class="n">La clé reste sur ce téléphone. Ne la montre jamais en live : connecte le chat avant de partager l'écran.</p>
 <button type="button" id="fol"></button><button type="button" id="snd"></button><button type="button" id="demo">Tester avec un faux chat</button>
 <button type="button" id="close">Fermer</button></dialog>

@@ -162,15 +162,16 @@ let sure=0;$('new').onclick=()=>{const b=$('new');if(!sure){b.textContent='Sure?
 // "3", "3!!", "coin 3": one single digit from 1 to 6. One waiting shot per viewer, a new comment changes its corner
 const ASK=$('ask').textContent,followers=new Set();let nt=0,asked=-9,live=false;
 const note=s=>{$('ask').textContent=s;$('ask').className='note';clearTimeout(nt);nt=setTimeout(()=>{$('ask').textContent=ASK;$('ask').className=''},3200)};
+const heard=(n,t,r)=>{$('last').textContent='Dernier commentaire : '+n+' « '+(Filter(t)?'…':[...t].slice(0,30).join(''))+' » → '+r};
 function onEvent(e){
   const name=Filter(e.name)?'Player':[...e.name.replace(/\s+/g,' ').trim()].slice(0,14).join('')||'Player',k='@'+e.id;if(e.follower)followers.add(e.id);
   const mine=S.queue.find((q,i)=>i>=busy()&&q.uid===e.id);
   if(e.type==='follow'){followers.add(e.id);note('Welcome '+name+'! Comment 1–6')}
   else if(e.type==='gift'){S.credit[k]=(S.credit[k]||0)+e.count;if(mine&&!mine.rose){S.queue.splice(S.queue.indexOf(mine),1);useRose(mine);put(mine);note('🌹 '+name+' shoots first!')}else note('🌹 '+name+', comment 1–6 to shoot first!')}
-  else{const m=e.text.length<=14&&e.text.match(/^[^0-9]*([1-6])[^0-9]*$/);if(!m)return;
-    if(mine)mine.corner=+m[1];
-    else if(!S.credit[k]&&S.fol&&!followers.has(e.id)){if(clock-asked>5){asked=clock;note(name+', follow to play!')}return}
-    else{const p={name,corner:+m[1],uid:e.id,rose:false};if(S.credit[k])useRose(p);if(!p.rose&&S.queue.length>=40)return;put(p)}}
+  else{const m=e.text.length<=14&&e.text.match(/^[^0-9]*([1-6])[^0-9]*$/);if(!m)return heard(name,e.text,'pas un chiffre de 1 à 6');
+    if(mine){mine.corner=+m[1];heard(name,e.text,'son coin est changé')}
+    else if(!S.credit[k]&&S.fol&&!followers.has(e.id)){heard(name,e.text,'pas abonné, donc pas de tir');if(clock-asked>5){asked=clock;note(name+', follow to play!')}return}
+    else{const p={name,corner:+m[1],uid:e.id,rose:false};if(S.credit[k])useRose(p);if(!p.rose&&S.queue.length>=40)return heard(name,e.text,'file pleine');put(p);heard(name,e.text,'tir ajouté')}}
   save();bar();
 }
 function useRose(p){const k='@'+p.uid;p.rose=true;if(--S.credit[k]<=0)delete S.credit[k]}
@@ -187,6 +188,6 @@ for(const t of['pointerdown','touchend','click'])addEventListener(t,wake,{passiv
 const vv=window.visualViewport;if(vv){const f=()=>{const k=Math.max(0,innerHeight-vv.height-vv.offsetTop);$('bar').style.transform=k>60?`translateY(${-k}px)`:'';$('bar').style.paddingBottom=k>60?'8px':'';if(scrollY)scrollTo(0,0)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}
 let lock=null;const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}catch{}};addEventListener('pointerdown',awake,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();last=performance.now()}});
 
-setup({uid:$('uid'),key:$('key'),button:$('conn'),state:$('state')},onEvent,v=>{live=v;if(v)endDemo();$('open').style.background=v?'#2f9c50':''});
+setup({uid:$('uid'),key:$('key'),button:$('conn'),state:$('state')},onEvent,v=>{live=v;if(v)endDemo();$('open').className=v?'on':''});
 hud();bar();snd();
 Promise.all(['40px Lilita','40px Nunito'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{paintDiscs();dress();requestAnimationFrame(n=>{last=n;frame(n)})});
