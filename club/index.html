@@ -54,7 +54,7 @@ li span,.step span{flex:1;overflow:hidden;text-overflow:ellipsis}li button,.step
 <button id="conn">Connecter le chat</button><p id="state" role="status"></p></div>
 <h2>Musique</h2>
 <p>Touche l'écran une fois après l'ouverture pour activer le son.</p>
-<div class="row wrap"><button id="mus"></button><button id="next">Titre suivant</button><button id="snd"></button></div>
+<div class="row wrap"><button id="mus"></button><button id="next">Titre suivant</button><button id="snd"></button><button id="voix"></button></div>
 <div class="row step"><span>Volume de la musique</span><button data-k="vol" data-d="-1" aria-label="Moins">−</button><output id="o-vol"></output><button data-k="vol" data-d="1" aria-label="Plus">+</button></div>
 <label>Ta playlist (tes fichiers audio)<input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav" multiple></label>
 <label>Le morceau du cadeau « Allô doudou »<input id="love" type="file" accept="audio/*,.mp3,.m4a,.wav"></label>
@@ -70,6 +70,7 @@ li span,.step span{flex:1;overflow:hidden;text-overflow:ellipsis}li button,.step
 <div class="row step"><span>Temps pour convaincre le vigile, en secondes</span><button data-k="vote" data-d="-2" aria-label="Moins">−</button><output id="o-vote"></output><button data-k="vote" data-d="2" aria-label="Plus">+</button></div>
 <button id="again">Nouvelle soirée</button>
 <h2>File d'attente</h2><p id="none">Personne n'attend.</p><ul id="list"></ul>
+<p style="margin-top:16px;font-size:14px">Voix du vigile : synthèse Piper, voix « Pierre » (données UPMC, licence CC BY-SA 4.0), modifiée.</p>
 <button id="close">Fermer</button>
 </dialog>
 <script>
@@ -106,13 +107,13 @@ const SKIN=['#f1c9a0','#d9a06b','#a86b3c','#6e4326'],HAIR=['#2a1a10','#5b331a','
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d,p='club-')=>{try{return JSON.parse(localStorage.getItem(p+k))??d}catch{return d}};
 const save=(k,v,p='club-')=>{try{localStorage.setItem(p+k,JSON.stringify(v))}catch{}};
-const cfg={vote:18,fol:true,snd:true,mus:true,vol:6,lang:'fr',bub:true,words:'',...load('cfg2',{})};
+const cfg={vote:18,fol:true,snd:true,mus:true,vol:6,lang:'fr',bub:true,voix:true,words:'',...load('cfg2',{})};
 const LIM={vote:[6,40],vol:[1,10]},FULL=18,inClaude=!!window.claude||/claude/.test(location.hostname);
 const TXT={fr:{cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',say:'écris-moi un truc',conv:'Convaincu',
  g:['Rentre','Allô doudou','Mégaphone','Vire','Vire tout','Club à ton nom','Joue le vigile','Club à ton nom + vigile'],
  b:{enter:n=>[n,'rentre direct !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
  hello:n=>n+' vous dit bonsoir !',chez:n=>'Chez '+n,
- ok:['Bon. Allez, rentre.','Tu m\'as eu. Entre.','Ok, mais tu danses !','Vite, avant que je change d\'avis.','T\'es marrant toi. Entre.'],ko:['J\'ai lu deux fois. C\'est toujours non !','Bel essai. Non.','Reviens avec une meilleure excuse.','Même ma mère, je l\'ai refusée.','Non. Et bonne soirée.'],
+ ok:['Bon. Allez, rentre.','Tu m\'as eu. Entre.','Ok, mais tu danses !','Vite, avant que je change d\'avis.','T\'es marrant toi. Entre.'],ko:['J\'ai lu deux fois. C\'est toujours non !','Bien tenté, mais c\'est non.','Reviens avec une meilleure excuse.','Même ma mère, je l\'ai refusée.','Non. Et bonne soirée.'],
  first:['Convaincs-moi.','Pourquoi toi ?','Je t\'écoute.','T\'as dix secondes.'],again:['Tu l\'as déjà dit.','Je suis pas sourd.'],
  any:['Mouais.','Continue…','Et alors ?','J\'hésite.','C\'est tout ?','Pas mal. Encore.','Je note.'],
  bots:['Je connais le DJ !','J\'ai oublié ma veste dedans','Mon pote est à l\'intérieur','Je danse trop bien','Steuplaît chef','J\'ai ramené une pizza']},
@@ -209,6 +210,20 @@ function music(){
   }
 }
 
+/* Voix du vigile : répliques enregistrées dans voix/, dans l'ordre de cette liste. En anglais, la voix du téléphone prend le relais */
+const LINES=["Bon. Allez, rentre.", "Tu m'as eu. Entre.", "Ok, mais tu danses !", "Vite, avant que je change d'avis.", "T'es marrant toi. Entre.", "J'ai lu deux fois. C'est toujours non !", "Bien tenté, mais c'est non.", "Reviens avec une meilleure excuse.", "Même ma mère, je l'ai refusée.", "Non. Et bonne soirée.", "Convaincs-moi.", "Pourquoi toi ?", "Je t'écoute.", "T'as dix secondes.", "Tu l'as déjà dit.", "Je suis pas sourd.", "Mouais.", "Continue…", "Et alors ?", "J'hésite.", "C'est tout ?", "Pas mal. Encore.", "Je note.", "La politesse, j'aime bien.", "Au moins t'es poli.", "Ton anniversaire ? Encore ?", "Bon anniversaire. Je réfléchis.", "Tu partages ?", "Là, tu me parles.", "Montre-moi un pas.", "Le DJ va adorer.", "La flatterie, ça marche un peu.", "Continue, j'écoute.", "J'ai failli sourire.", "Mon œil a bougé, c'est tout.", "Ça, c'est bien vu.", "Un bon point pour toi.", "Ils disent tous ça.", "Tes potes m'ont rien dit.", "Je suis pas à vendre !", "Range ton billet.", "Mauvaise idée, ça.", "Tu veux vraiment rentrer ?", "Allô doudou ?", "Dehors !", "Tout le monde dehors !", "C'est complet !", "Laissez passer !", "Le club change de nom !", "C'est toi le vigile !", "Écoutez bien !"];
+const clips=new Map();let vbus=null,vsrc=null,mouth=0,vlast='';
+async function clip(i){if(clips.has(i))return clips.get(i);const q=fetch('voix/'+i+'.mp3').then(x=>{if(!x.ok)throw Error(x.status);return x.arrayBuffer()}).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko)));clips.set(i,q);q.catch(()=>clips.delete(i));return q}
+async function voices(){for(let i=0;i<LINES.length;i++)try{await clip(i)}catch{return}}
+function duck(d){mouth=clock+d;if(cfg.mus){const n=ac.currentTime;mus.gain.cancelScheduledValues(n);mus.gain.setTargetAtTime(cfg.vol*.022,n,.06);mus.gain.setTargetAtTime(cfg.vol*.07,n+d,.25)}}
+async function speak(s,force){
+  if(!cfg.voix||!ac||ac.state!=='running'||!s||s===vlast&&!force||(!force&&mouth>clock))return;vlast=s;
+  const i=LINES.indexOf(s);
+  if(i<0){if(cfg.lang==='en'&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='en-US';u.pitch=.5;speechSynthesis.speak(u);duck(1+s.length*.06)}return}
+  try{const b=await clip(i);if(vlast!==s)return;if(!vbus){vbus=ac.createGain();vbus.gain.value=1.5;vbus.connect(ac.destination)}
+    try{vsrc?.stop()}catch{}vsrc=ac.createBufferSource();vsrc.buffer=b;vsrc.connect(vbus);vsrc.start();duck(b.duration)}catch(e){console.warn('voix',e)}
+}
+
 /* File d'attente */
 const look=()=>({skin:pick(SKIN),hair:pick(HAIR),top:pick(TOP),leg:pick(LEG),style:Math.floor(rnd(0,4)),beat:rnd(0,6)});
 function join(id,name,msg=''){
@@ -224,7 +239,7 @@ function saveBans(){save('bans',[...bans].filter(([i])=>!i.startsWith('demo:')))
 function ban(id,name){const on=cur?.id===id||line.some(p=>p.id===id)||inside.some(p=>p.id===id);bans.set(id,Filter(name,extra())?'Pseudo masqué':name);saveBans();leave(id);if(on)say(T().card)}
 function nextGuest(){
   cur=line.shift()||{id:'bot'+(++bots),name:'Bot '+bots,bot:true,msg:pick(T().bots),...look()};
-  score=Math.round(rnd(22,42));said=new Set();plea='';verdict=null;bubble='';talk=pick(T().first);phase='arrive';t=1.1;lists();
+  score=Math.round(rnd(22,42));vlast='';said=new Set();plea='';verdict=null;bubble='';talk=pick(T().first);phase='arrive';t=1.1;lists();
 }
 const plain=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`-]/g,' ').replace(/\s+/g,' ').trim();
 /* Un argument : chaque idée rapporte des points une fois, répéter n'aide pas */
@@ -240,7 +255,7 @@ function argue(msg){
   if(boss)talk=boss.name+' ?';else if(score>=92&&phase==='plead')t=Math.min(t,1.2);
 }
 function decide(force){
-  verdict=force??Math.random()<score/100;bubble=pick(verdict?T().ok:T().ko);phase='verdict';t=3.6;
+  verdict=force??Math.random()<score/100;bubble=pick(verdict?T().ok:T().ko);speak(bubble,true);phase='verdict';t=3.6;
   if(verdict){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*100));crowd(1.8,.5)}else{tone(200,.35,.12,'square',140);setTimeout(()=>tone(150,.5,.12,'square',95),260)}
 }
 function seat(p){const used=new Set(inside.map(q=>q.slot));p.slot=[...Array(FULL).keys()].filter(i=>!used.has(i)).sort(()=>Math.random()-.5)[0]??0;p.pop=1;inside.push(p)}
@@ -256,7 +271,7 @@ function saveDon(){save('don',{t:Date.now(),d:[...don].filter(([i])=>!i.startsWi
 /* Chaque animation passe à son tour. d = durée */
 const LAST={enter:3,love:4.5,mega:12,kick:4,clear:5.5,name:5,boss:4.5};
 function begins(s){
-  s.d=LAST[s.a];s.k=0;s.txt=T().b[s.a](short(s.name),'');
+  s.d=LAST[s.a];s.k=0;if(cfg.lang==='fr')speak({enter:'Laissez passer !',love:'Allô doudou ?',mega:'Écoutez bien !',kick:'Dehors !',clear:'Tout le monde dehors !',name:'Le club change de nom !',boss:'C\'est toi le vigile !'}[s.a],true);s.txt=T().b[s.a](short(s.name),'');
   if(s.a==='enter'){
     let p=cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id);
     if(!p)p={id:s.id,name:s.name,bot:false,...look()};
@@ -286,14 +301,14 @@ function timers(dt){
 function settle(){
   if(verdict){seat(cur);regular(cur)}
   cur=null;
-  if(inside.length>=FULL){phase='full';t=8;crowd(2.8,.9);lists();confetti(110)}else nextGuest();
+  if(inside.length>=FULL){phase='full';t=8;speak(cfg.lang==='fr'?'C\'est complet !':T().full,true);crowd(2.8,.9);lists();confetti(110)}else nextGuest();
 }
 function newNight(){night++;inside=[];nextGuest()}
 function step(dt){
   clock+=dt;t-=dt;if(feedT>0&&(feedT-=dt)<=0)$('feed').textContent='';
   fx=fx.filter(f=>(f.l-=dt)>0);for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt}
   for(const p of inside)p.pop=Math.max(0,(p.pop||0)-dt*2);
-  timers(dt);if(t>0)return;
+  timers(dt);if(phase==='plead')speak(talk);if(t>0)return;
   if(phase==='arrive'){phase='plead';t=cur.bot?line.length?3:8:cfg.vote;if(cur.msg)argue(cur.msg)}
   else if(phase==='plead'){if(boss&&!boss.w){boss.w=1;t=8;talk=boss.name+' ?';return}phase='think';t=1.3;for(let i=0;i<9;i++)setTimeout(()=>thump(.12+i*.02),i*130)}
   else if(phase==='think'){if(boss)boss.w=0;decide()}
@@ -360,7 +375,7 @@ function bouncer(x,y,z){
   box(g,-z*.27,-z*2.72,z*.54,z*.34,z*.1,sk);g.translate(0,-z*3.02);g.rotate(sw*.3);g.translate(sw*z*.3,0);
   box(g,-z*.5,-z*.55,z,z*1.05,z*.42,sk);g.fillStyle='#17131a';g.beginPath();g.arc(0,-z*.12,z*.52,Math.PI*1.03,-Math.PI*.03);g.quadraticCurveTo(0,-z*.42,-z*.5,-z*.14);g.fill();
   box(g,-z*.44,-z*.13,z*.4,z*.24,z*.07,'#0b0809');box(g,z*.04,-z*.13,z*.4,z*.24,z*.07,'#0b0809');g.fillRect(-z*.1,-z*.08,z*.2,z*.06);g.fillStyle='#ffffff50';g.fillRect(-z*.36,-z*.09,z*.12,z*.05);g.fillRect(z*.12,-z*.09,z*.12,z*.05);
-  g.strokeStyle='#4a2c18';g.lineWidth=z*.08;g.lineCap='round';g.beginPath();if(yes)g.arc(0,z*.2,z*.17,.2,Math.PI-.2);else{g.moveTo(-z*.15,z*.3);g.lineTo(z*.15,z*.3)}g.stroke();
+  g.strokeStyle='#4a2c18';g.lineWidth=z*.08;g.lineCap='round';g.beginPath();if(mouth>clock){const o=still?.6:Math.abs(Math.sin(clock*17))*.8+.2;g.fillStyle='#3a1210';g.ellipse(0,z*.29,z*.15,z*.11*o,0,0,TAU);g.fill()}else if(yes)g.arc(0,z*.2,z*.17,.2,Math.PI-.2);else{g.moveTo(-z*.15,z*.3);g.lineTo(z*.15,z*.3)}g.stroke();
   g.strokeStyle='#e8e0d0';g.lineWidth=z*.045;g.beginPath();g.moveTo(z*.5,0);g.quadraticCurveTo(z*.64,z*.2,z*.45,z*.5);g.stroke();g.restore();
 }
 function rope(x1,x2,y,z,open){
@@ -470,9 +485,9 @@ function lists(){
   const all=[...(cur&&!cur.bot?[cur]:[]),...line];$('none').hidden=all.length>0;$('list').replaceChildren(...all.map(p=>{const li=row(p.name,'Retirer',()=>leave(p.id)),b=document.createElement('button');b.textContent='Exclure';b.onclick=()=>ban(p.id,p.name);li.append(b);return li}));
   $('noban').hidden=bans.size>0;$('bans').replaceChildren(...[...bans].map(([id,n])=>row(n,'Réautoriser',()=>{bans.delete(id);saveBans();lists()})));
 }
-function show(){for(const k of ['vote','vol'])$('o-'+k).textContent=cfg[k];$('fol').textContent='Abonnés seulement : '+(cfg.fol?'oui':'non');$('mus').textContent='Musique : '+(cfg.mus?'oui':'non');$('snd').textContent='Bruitages : '+(cfg.snd?'oui':'non');$('lang').textContent='Langue du jeu : '+(cfg.lang==='en'?'anglais':'français');document.documentElement.lang=cfg.lang;$('bub').textContent='Afficher les messages au vigile : '+(cfg.bub?'oui':'non');$('count').textContent='';GIFTS.forEach((c,i)=>{$('g'+i).lastChild.data=T().g[i]});kept();levels();title();save('cfg2',cfg);lists()}
+function show(){for(const k of ['vote','vol'])$('o-'+k).textContent=cfg[k];$('fol').textContent='Abonnés seulement : '+(cfg.fol?'oui':'non');$('mus').textContent='Musique : '+(cfg.mus?'oui':'non');$('snd').textContent='Bruitages : '+(cfg.snd?'oui':'non');$('lang').textContent='Langue du jeu : '+(cfg.lang==='en'?'anglais':'français');document.documentElement.lang=cfg.lang;$('voix').textContent='Voix du vigile : '+(cfg.voix?'oui':'non');$('bub').textContent='Afficher les messages au vigile : '+(cfg.bub?'oui':'non');$('count').textContent='';GIFTS.forEach((c,i)=>{$('g'+i).lastChild.data=T().g[i]});kept();levels();title();save('cfg2',cfg);lists()}
 for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{const k=b.dataset.k;cfg[k]=clamp(cfg[k]+ +b.dataset.d,...LIM[k]);show()};
-for(const k of ['fol','mus','snd','bub'])$(k).onclick=()=>{cfg[k]=!cfg[k];show()};
+for(const k of ['fol','mus','snd','bub','voix'])$(k).onclick=()=>{cfg[k]=!cfg[k];show()};
 $('lang').onclick=()=>{cfg.lang=cfg.lang==='en'?'fr':'en';show()};$('next').onclick=skip;
 $('files').onchange=e=>{if(!e.target.files.length)return;own=[...e.target.files];song=0;keep('own',own);title();kept();play()};
 $('love').onchange=e=>{if(!e.target.files[0])return;loveFile=e.target.files[0];keep('love',loveFile);kept()};
@@ -486,7 +501,7 @@ $('again').onclick=()=>{newNight();$('set').close()};$('open').onclick=()=>$('se
 $('add').onsubmit=e=>{e.preventDefault();const s=$('name').value.trim().replace(/^@/,'');if(s)join(s.toLowerCase(),s,T().bots[Math.floor(Math.random()*T().bots.length)]);$('name').value=''};
 for(const [b,v] of [['yes',true],['no',false]])$(b).onclick=()=>{if(cur&&(phase==='plead'||phase==='think'||phase==='arrive'))decide(v)};
 let lock=null;async function awake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}}
-addEventListener('pointerdown',()=>{try{audio()}catch(x){console.warn(x)}awake()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
+addEventListener('pointerdown',()=>{try{const first=!ac;audio();if(first)voices()}catch(x){console.warn(x)}awake()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 
 /* Chat TikTok, par Euler Stream */
 let ws=null,want=false,tries=0,timer=0,asked=-9,demo=0;
