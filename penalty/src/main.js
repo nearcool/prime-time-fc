@@ -15,7 +15,7 @@ const KEY='prime-penalty',PRIME=3,id=n=>n.toLocaleLowerCase();
 let S={chat:0,keeper:0,players:{},queue:[],credit:{},sound:true,fol:true};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o){for(const k of['chat','keeper'])if(Number.isInteger(o[k])&&o[k]>=0)S[k]=o[k];S.sound=o.sound!==false;S.fol=o.fol!==false;for(const[k,n]of Object.entries(o.credit||{}))if(Number.isInteger(n)&&n>0)S.credit[k]=n;
   for(const[k,p]of Object.entries(o.players||{}))if(p&&typeof p.name==='string'&&Number.isInteger(p.goals)&&p.goals>0)S.players[k]={name:p.name.slice(0,20),goals:p.goals};
-  if(Array.isArray(o.queue))S.queue=o.queue.filter(q=>q&&typeof q.name==='string'&&q.corner>=1&&q.corner<=6).map(q=>({name:q.name.slice(0,20),corner:q.corner,rose:!!q.rose,...(typeof q.uid==='string'&&{uid:q.uid})}))}}catch{}
+  if(Array.isArray(o.queue))S.queue=o.queue.filter(q=>q&&typeof q.name==='string'&&q.corner>=1&&q.corner<=6&&(!q.uid||q.rose)).map(q=>({name:q.name.slice(0,20),corner:q.corner,rose:!!q.rose,...(typeof q.uid==='string'&&{uid:q.uid})}))}}catch{}
 // a player from the chat is known by the TikTok account, a typed one by the name
 let demo=0;const who=q=>q.uid?'@'+q.uid:id(q.name);
 const save=()=>{if(!demo)try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},isPrime=q=>(S.players[who(q)]?.goals||0)>=PRIME;
@@ -84,6 +84,8 @@ function rest(p){p.P.rotation.x=p.P.rotation.z=0;p.B.position.set(0,0,0);p.hip.r
 function run(p,k){const s=Math.sin(k);p.L[0].leg.rotation.x=s*.95;p.L[1].leg.rotation.x=-s*.95;p.L[0].knee.rotation.x=-Math.max(0,-s);p.L[1].knee.rotation.x=-Math.max(0,s);p.A[0].rotation.x=-s*.9;p.A[1].rotation.x=s*.9;p.B.position.y=Math.abs(Math.cos(k))*.1}
 const ready=(k,t)=>k.A.forEach((a,i)=>{a.rotation.z=(i?-1:1)*.34;a.rotation.x=1.05+Math.sin(t*5)*.06}); // gloves together in front
 const HOME=new THREE.Vector3(-1.4,0,1.75),BALL0=new THREE.Vector3(0,.31,0);
+// turn of the last shot of each viewer, and time of the comments
+const shotAt=new Map();let turns=0,talk=0;
 let shot=null,T=0,hold=.6;
 
 function startShot(){
@@ -92,7 +94,7 @@ function startShot(){
   // where the ball really ends
   shot.aim=shot.result==='post'?(k===1?new THREE.Vector3(R(-.5,.5),GH,GZ+.2):new THREE.Vector3((k?1:-1)*GW/2,low?.9:2.2,GZ+.2)):shot.result==='saved'?new THREE.Vector3(c.x,c.y+(k===1?(low?.1:.15):0),GZ+(k===1?1.15:.75)):c.clone().setZ(GZ-ND+.3);
   shot.bend=R(-.6,.6);shot.reach=shot.result==='saved'?c.y:shot.high?CY[0]:CY[1];
-  dress(q);$('tag').textContent=q.name;discs.forEach((m,i)=>{m.material.map=faces[i][+(i+1===q.corner)]});bar();sfx.whistle();
+  if(q.uid)shotAt.set(q.uid,++turns);dress(q);$('tag').textContent=q.name;discs.forEach((m,i)=>{m.material.map=faces[i][+(i+1===q.corner)]});bar();sfx.whistle();
 }
 function settle(){
   const r=shot.result;shot.done=true;S.queue.shift();let first=false;
@@ -155,6 +157,13 @@ function bar(){const from=shot&&!shot.done?1:0;$('q').replaceChildren(...S.queue
 let mt=0;const say=s=>{$('msg').textContent=s;clearTimeout(mt);if(s)mt=setTimeout(()=>say(''),3200)};
 const busy=()=>shot&&!shot.done?1:0;
 function put(p){let i=S.queue.length;if(p.rose){i=busy();while(S.queue[i]?.rose)i++}S.queue.splice(i,0,p)}
+// Viewers: roses first, then those who have not played or played longest ago, then the newest comment.
+// Only 4 wait, so a shot answers a comment made a few seconds ago. Nobody is added twice
+const LINE=4;
+function sortLine(){
+  const b=busy(),head=S.queue.slice(0,b),rest=S.queue.slice(b),chat=q=>q.uid&&!q.rose,v=rest.filter(chat).sort((x,y)=>(shotAt.get(x.uid)||0)-(shotAt.get(y.uid)||0)||y.at-x.at).slice(0,LINE);
+  S.queue=[...head,...rest.filter(q=>!chat(q)),...v];
+}
 // A rose only moves the player up the queue, behind earlier roses. It never changes the odds of the shot
 const add=rose=>{wake();const t=$('in').value.trim(),m=t.match(/^(.*[^\s])\s*(?:🌹|\srose)$/iu);let p=m&&parse(m[1]);if(p)rose=true;else p=parse(t);if(!p)return say('Type a name and a corner from 1 to 6, like "leo 3"');if(Filter(p.name))return say('This name is blocked');p.rose=rose;put(p);save();$('in').value='';say('');bar();sfx.tap();$('q').scrollLeft=rose?0:1e5};
 $('f').onsubmit=e=>{e.preventDefault();add(false)};$('rose').onclick=()=>add(true);
@@ -163,7 +172,7 @@ let sure=0;$('new').onclick=()=>{const b=$('new');if(!sure){b.textContent='Sure?
 
 /* ---------- TikTok LIVE chat ---------- */
 // "3", "3!!", "coin 3": one single digit from 1 to 6. One waiting shot per viewer, a new comment changes its corner
-const ASKS=[$('ask').textContent,'ABONNE-TOI POUR JOUER !'],followers=new Set();let nt=0,asked=-9,live=false;
+const ASKS=[$('ask').textContent,'FOLLOW TO PLAY!'],followers=new Set();let nt=0,asked=-9,live=false;
 const note=s=>{$('ask').textContent=s;$('ask').className='note';clearTimeout(nt);nt=setTimeout(()=>{nt=0;headline()},3200)};
 // the big line above the goal alternates, a notice from the chat goes first
 let turn=0;const headline=()=>{if(nt)return;$('ask').textContent=ASKS[turn%2];$('ask').className=turn%2?'sub':''};setInterval(()=>{turn++;headline()},5000);
@@ -174,10 +183,10 @@ function onEvent(e){
   if(e.type==='follow'){followers.add(e.id);note('Welcome '+name+'! Comment 1–6')}
   else if(e.type==='gift'){S.credit[k]=(S.credit[k]||0)+e.count;if(mine&&!mine.rose){S.queue.splice(S.queue.indexOf(mine),1);useRose(mine);put(mine);note('🌹 '+name+' shoots first!')}else note('🌹 '+name+', comment 1–6 to shoot first!')}
   else{const m=e.text.length<=14&&e.text.match(/^[^0-9]*([1-6])[^0-9]*$/);if(!m)return heard(name,e.text,'pas un chiffre de 1 à 6');
-    if(mine){mine.corner=+m[1];heard(name,e.text,'son coin est changé')}
+    if(mine){mine.corner=+m[1];mine.at=++talk;heard(name,e.text,'son coin est changé')}
     else if(!S.credit[k]&&S.fol&&!followers.has(e.id)){heard(name,e.text,'pas abonné, donc pas de tir');if(clock-asked>5){asked=clock;note(name+', follow to play!')}return}
-    else{const p={name,corner:+m[1],uid:e.id,rose:false};if(S.credit[k])useRose(p);if(!p.rose&&S.queue.length>=40)return heard(name,e.text,'file pleine');put(p);heard(name,e.text,'tir ajouté')}}
-  save();bar();
+    else{const p={name,corner:+m[1],uid:e.id,rose:false,at:++talk};if(S.credit[k])useRose(p);put(p);sortLine();heard(name,e.text,S.queue.includes(p)?'tir ajouté':'file pleine, les autres passent avant')}}
+  sortLine();save();bar();
 }
 function useRose(p){const k='@'+p.uid;p.rose=true;if(--S.credit[k]<=0)delete S.credit[k]}
 $('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();$('fol').onclick=()=>{S.fol=!S.fol;save();snd()};
