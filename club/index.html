@@ -53,7 +53,7 @@ html:not(.d3) #gl{display:none}
 .d3 #feed{top:25.5%;background:#17103ae0;font:900 15px/1.4 Nunito,sans-serif;z-index:2}.d3 #x3{float:right;margin-bottom:10px}.d3 #set .row{clear:both;margin-bottom:10px}
 </style></head><body><button id="win" lang="fr">Ouvrir en fenêtre 9:16</button>
 <script>
-if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?93e2c982"><\/script>')}
+if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?76c151ca"><\/script>')}
 if(matchMedia('(pointer:fine)').matches){
   const e=document.documentElement,fit=()=>{const z=Math.min(innerWidth/540,innerHeight/960);e.classList.add('pc');document.body.style.zoom=z;document.body.style.marginTop=Math.max(0,(innerHeight/z-960)/2)+'px';e.classList.toggle('large',innerWidth-540*z>440)};
   fit();addEventListener('resize',fit);
@@ -146,14 +146,14 @@ const cfg={vote:18,fol:false,snd:true,mus:true,vol:6,lang:'fr',bub:true,voix:tru
 const LIM={vote:[6,40],vol:[1,10]},FULL=18,STAY=30,inClaude=!!window.claude||/claude/.test(location.hostname);
 const TXT={fr:{p3:['Écris ton message pour convaincre le vigile','Abonne-toi pour jouer','Abonne-toi = Allô doudou'],cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',ask:'Écris un message pour rentrer !',say:'écris-moi un truc',conv:'Convaincu',
  g:['Allô doudou','Rentre','Mégaphone','Vire','Vire tout','Club à ton nom','Joue le vigile','Club à ton nom + vigile'],
- b:{enter:n=>[n,'rentre direct !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
+ b:{enter:n=>[n,'rentre direct !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],fan:n=>['Merci '+n+' !','pour l\'abonnement'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
  hello:n=>n+' vous dit bonsoir !',chez:n=>'Chez '+n,
  ok:['Bon. Allez, rentre.','Tu m\'as eu. Entre.','Ok, mais tu danses !','Vite, avant que je change d\'avis.','T\'es marrant toi. Entre.'],ko:['J\'ai lu deux fois. C\'est toujours non !','Bien tenté, mais c\'est non.','Reviens avec une meilleure excuse.','Même ma mère, je l\'ai refusée.','Non. Et bonne soirée.'],
  first:['Convaincs-moi.','Pourquoi toi ?','Je t\'écoute.','T\'as dix secondes.'],again:['Tu l\'as déjà dit.','Je suis pas sourd.'],
  any:['Mouais.','Continue…','Et alors ?','J\'hésite.','C\'est tout ?','Pas mal. Encore.','Je note.']},
 en:{p3:['Write a message to convince the bouncer','Follow to play','Follow = Hello baby'],cta:n=>`Club ${n}/${FULL} · Write to get in`,ctaF:'followers',inn:'Inside',yes:'YES',no:'NO',join:n=>n+' joins the line',fol:n=>n+', follow to join the line',wel:n=>'Welcome '+n+'! Talk to the bouncer',card:'Kicked out. Keep the chat clean',full:'FULL HOUSE!',night:'New night starting',line:'The line is full, try again soon',top:'Regulars',none:'Convince the bouncer to get in',don:'Top gifts: ',don0:'A gift starts an animation',test:'TEST MODE: simulated chat, not real viewers',end:'Test finished',ask:'Write a message to get in!',say:'say something',conv:'Convinced',
  g:['Hello baby','Get in','Megaphone','Kick one','Kick all','Club in your name','Be the bouncer','Your club + bouncer'],
- b:{enter:n=>[n,'walks right in!'],love:n=>['Hello baby?','with love from '+n],mega:n=>[n,'write your message!'],kick:(n,x)=>[x+', out!','kicked by '+n],clear:n=>['EVERYBODY OUT!','swept away by '+n],name:n=>['Chez '+n,'the club is yours!'],boss:n=>[n+' is the bouncer!','write YES or NO to decide']},
+ b:{enter:n=>[n,'walks right in!'],love:n=>['Hello baby?','with love from '+n],mega:n=>[n,'write your message!'],kick:(n,x)=>[x+', out!','kicked by '+n],clear:n=>['EVERYBODY OUT!','swept away by '+n],name:n=>['Chez '+n,'the club is yours!'],fan:n=>['Thanks '+n+'!','for the follow'],boss:n=>[n+' is the bouncer!','write YES or NO to decide']},
  hello:n=>n+' says good evening!',chez:n=>'Chez '+n,
  ok:['Fine. Get in.','You got me. Go.','Ok, but you have to dance!','Quick, before I change my mind.','You are funny. Go in.'],ko:['I read it twice. Still no!','Nice try. No.','Come back with a better excuse.','I even refused my mother.','No. Good night.'],
  first:['Convince me.','Why you?','I am listening.','You have ten seconds.'],again:['You said that already.','I am not deaf.'],
@@ -260,7 +260,7 @@ function sortLove(){const i=own.findIndex(f=>/^v24044gl0000da70r1fog65mh59ug0lg/
 /* Liste des musiques choisies, avec ce qu'on peut faire de chacune */
 function plist(){const u=$('plist');u.replaceChildren(...own.map((f,i)=>{const li=document.createElement('li'),s=document.createElement('span'),now=i===song%own.length;s.textContent=(i+1)+'. '+f.name.replace(/\.\w+$/,'')+(now?' (en cours)':'');
   const b=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.setAttribute('aria-label',t+', musique '+(i+1));x.onclick=fn;return x};
-  li.append(s,b('Écouter',()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love');endLove()}cfg.mus=true;show();song=i;play();title()}),b('Mettre sur Allô doudou',()=>{loveFile=f;keep('love',f);drop(i);readLove()}),b('Retirer',()=>drop(i)));return li}))}
+  li.append(s,b('Écouter',()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love'&&s.a!=='fan');endLove()}cfg.mus=true;show();song=i;play();title()}),b('Mettre sur Allô doudou',()=>{loveFile=f;keep('love',f);drop(i);readLove()}),b('Retirer',()=>drop(i)));return li}))}
 function drop(i){const c=song%own.length;own.splice(i,1);keep('own',own.length?own:undefined);if(i<c)song=c-1;else song=own.length?c%own.length:0;if(i===c){player?.pause();if(own.length)play();else{beat=0;nextAt=0}}title();kept()}
 function title(){$('song').textContent=love>0?'♪ '+LOVE.n:own.length?'':'♪ '+SONGS[song%4].n;plist()}
 function play(){if(!own.length||!ac)return;if(!player){player=new Audio();player.onended=skip;player.onerror=()=>{if(own.length>1)setTimeout(skip,800);else say('Ce fichier ne se lit pas, essaie un autre')};ac.createMediaElementSource(player).connect(mus)}URL.revokeObjectURL(player.src);player.src=URL.createObjectURL(own[song%own.length]);player.play().catch(()=>{})}
@@ -346,10 +346,10 @@ function gift(id,name,coins,label,unit=coins){
 }
 function saveDon(){save('don',{t:Date.now(),d:[...don].filter(([i])=>!i.startsWith('demo:')).sort((a,b)=>b[1].n-a[1].n).slice(0,30)})}
 /* Chaque animation passe à son tour. d = durée */
-const LAST={enter:3,love:LOVE_T,mega:12,kick:4,clear:5.5,name:5,boss:4.5};
+const LAST={enter:3,love:LOVE_T,fan:LOVE_T,mega:12,kick:4,clear:5.5,name:5,boss:4.5};
 function begins(s){
   if(s.a==='kick'&&!inside.some(p=>p.id!==s.id))s.a='enter'; // personne à virer : le donateur rentre
-  s.d=LAST[s.a];s.k=0;if(cfg.lang==='fr')speak({enter:'Laissez passer !',love:'Allô doudou ?',mega:'Écoutez bien !',kick:'Dehors !',clear:'Tout le monde dehors !',name:'Le club change de nom !',boss:'C\'est toi le vigile !'}[s.a],true);s.txt=T().b[s.a](short(s.name),'');
+  s.d=LAST[s.a];s.k=0;if(cfg.lang==='fr')speak({enter:'Laissez passer !',love:'Allô doudou ?',mega:'Écoutez bien !',kick:'Dehors !',clear:'Tout le monde dehors !',name:'Le club change de nom !',boss:'C\'est toi le vigile !'}[s.a],true);s.txt=T().b[s.a](s.names?.length>1?s.names.slice(0,2).map(n=>short(n,10)).join(', ')+(s.names.length>2?' +'+(s.names.length-2):''):short(s.name),'');
   if(s.a==='enter'){
     let p=cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id);
     if(!p)p={id:s.id,name:s.name,...look()};
@@ -357,6 +357,7 @@ function begins(s){
     p.vip=true;s.p=p;p.pop=2;p.age=0;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*90));crowd(1.5,.5);lists();
   }
   if(s.a==='love'){s.p={...(cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id)||look())};if(!loveFile)for(let j=0;j<2;j++)for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?950:760,.07,.09,'sine'),j*900+i*70);startLove()}
+  if(s.a==='fan'){const q=cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id)||look();s.p={...q,id:s.id,name:s.name,vip:true};startLove();confetti(50)}
   if(s.a==='mega'){const m=lastMsg.get(s.id);if(m&&clock-m.t<45){s.msg=m.s;s.d=8}else if(s.id.startsWith('hand:')){s.msg=T().hello(s.name);s.d=7}tone(300,.5,.1,'sawtooth',900)}
   if(s.a==='kick'){
     const c=inside.filter(p=>p.id!==s.id);
@@ -375,7 +376,7 @@ function timers(dt){
   const s=shows[0];if(!s)return;if(s.d===undefined)begins(s);s.k+=dt;
   if(s.a==='mega'&&!s.msg&&s.k>10){s.msg=T().hello(s.name);s.d=s.k+5}
   /* Plusieurs cadeaux attendent : la danse dure la moitié, pour ne pas prendre de retard */
-  if(s.a==='love'&&shows.length>1&&s.k>=LOVE_T/2&&s.k<s.d-.4){s.d=s.k+.4;love=Math.min(love,.4);if(ac){const n=ac.currentTime;lbus.gain.cancelScheduledValues(n);lbus.gain.setTargetAtTime(0,n,.1)}}
+  if((s.a==='love'||s.a==='fan')&&shows.length>1&&s.k>=LOVE_T/2&&s.k<s.d-.4){s.d=s.k+.4;love=Math.min(love,.4);if(ac){const n=ac.currentTime;lbus.gain.cancelScheduledValues(n);lbus.gain.setTargetAtTime(0,n,.1)}}
   if(s.k>=s.d)shows.shift();
 }
 function settle(){
@@ -478,7 +479,7 @@ function rose(x,y,s,a){g.save();g.translate(x,y);g.rotate(Math.sin(a)*.5);limb(0
 function banner(a,b,y,c='#ffd24a'){text(a,W/2,y,44,c,'#2a0c16',W-30);if(b)text(b,W/2,y+36,23)}
 function show1(s){
   if(!s||s.k===undefined)return;const k=s.k,inn=ease(clamp(k/.4,0,1)),out=ease(clamp((s.d-k)/.4,0,1)),v=Math.min(inn,out),y=F*.34;
-  if(s.a==='enter'||s.a==='boss'||s.a==='name'){
+  if(s.a==='enter'||s.a==='boss'||s.a==='name'||s.a==='fan'){
     g.save();g.translate(W/2,y);g.scale(.6+v*.4,.6+v*.4);g.globalAlpha=v;g.translate(-W/2,-y);banner(s.txt[0],s.txt[1],y);g.restore();
     if(s.a==='name'){g.strokeStyle='#ffd24a';for(let i=0;i<3;i++){const q=(k*.7+i/3)%1;g.globalAlpha=(1-q)*v;g.lineWidth=6;g.strokeRect(-4+W*.03*(1-q),F-q*14,W+8-W*.06*(1-q),H*.075+q*28)}g.globalAlpha=1}
     if(s.a==='boss'){const x=W*.57,z=U*.9,yy=G-U*3.35-(1-inn)*160;g.globalAlpha=v;g.fillStyle='#ffd24a';g.strokeStyle='#8a5320';g.lineWidth=3;g.beginPath();g.moveTo(x-z*.5,yy);g.lineTo(x-z*.58,yy-z*.6);g.lineTo(x-z*.25,yy-z*.3);g.lineTo(x,yy-z*.75);g.lineTo(x+z*.25,yy-z*.3);g.lineTo(x+z*.58,yy-z*.6);g.lineTo(x+z*.5,yy);g.closePath();g.fill();g.stroke();g.globalAlpha=1}
@@ -535,14 +536,15 @@ function draw(){
   const sh=H*.075;text(club?T().chez(short(club.name,16)):'Le Velours',W/2,F+sh*.54,sh*.64,club?'#ffcf5c':'#ffd98a',null,W-60,'Limelight');for(let i=0;i<Math.floor(W/20);i++)for(const y of [F+8,F+sh-8])disc(10+i*20,y,2.6,(i+Math.floor(still?0:clock*3))%2?'#fff0c0':'#a8692c');
   // entrée
   const gy=G+U*.75,wait=W*.36,bxx=W*.57,q=clamp(1-t/(phase==='arrive'?1.1:3.4),0,1);
-  bouncer(bxx,G+U*.2,U*.98);
-  line.slice(0,4).reverse().forEach((p,j,a)=>{const i=a.length-1-j;who(W*.17-i*U*.95,gy+U*.15-i*2,U*.8,p,{face:1,walk:0,tilt:still?0:Math.sin(clock*2+p.beat)*.03})});
+  const fan=shows[0]?.a==='fan'&&shows[0].k!==undefined,fs=still?0:Math.sin(clock*5.5),fa=[1.7+fs*.9,1.7-fs*.9];bouncer(bxx,G+U*.2-(fan?Math.abs(fs)*U*.12:0),U*.98,fan?[2.3+fs*.4,.9+fs*.4]:undefined);
+  line.slice(0,4).reverse().forEach((p,j,a)=>{const i=a.length-1-j;who(W*.17-i*U*.95,gy+U*.15-i*2-(fan?Math.abs(fs)*U*.16:0),U*.8,p,{face:1,walk:0,arms:fan?fa:.2,tilt:fan?fs*.1:still?0:Math.sin(clock*2+p.beat)*.03})});
   if(cur){
     let x=wait,y=gy+U*.2,z=U*.92,o={face:1};
     if(phase==='arrive'){x=W*.13+(wait-W*.13)*ease(q);o.walk=clock*11}
     if(phase==='plead'||phase==='think')o.arms=.25+Math.abs(Math.sin(clock*2))*.15;
     if(phase==='verdict'&&q>.45){const k=ease((q-.45)/.55);o.walk=clock*11;if(verdict){x=wait+(DX-wait)*k;y-=U*.72*k;z*=1-.16*k;g.globalAlpha=k>.9?(1-k)*10:1}else{x=wait-(wait+U*2)*k;o.face=-1;o.mood='sad'}}
     else if(phase==='verdict'){o.mood=verdict?'ok':'sad';if(verdict)o.arms=2.6}
+    if(fan&&(phase==='plead'||phase==='think')){o.arms=fa;o.tilt=fs*.1;y-=Math.abs(fs)*U*.16}
     who(x,y,z,cur,o);g.globalAlpha=1;
   }
   rope(W*.47,W*.72,gy+U*.55,U*.75,phase==='verdict'&&verdict);
@@ -586,7 +588,7 @@ $('files').onchange=e=>{if(!e.target.files.length)return;const n=own.length;own=
 $('love').onchange=e=>{if(!e.target.files[0])return;loveFile=e.target.files[0];keep('love',loveFile);kept();readLove()};
 $('s1').onclick=()=>$('q1').click();
 $('q1').onchange=e=>{const f=e.target.files[0];if(!f)return;wake();loveFile=f;keep('love',f);kept();readLove();e.target.value='';if(!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Ça marche !':'It works!',label:''})};
-$('hear').onclick=()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love');endLove();return}if(loveFile&&!loveBuf&&slow){slow.muted=false}startLove()};
+$('hear').onclick=()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love'&&s.a!=='fan');endLove();return}if(loveFile&&!loveBuf&&slow){slow.muted=false}startLove()};
 $('wipe').onclick=()=>{own=[];loveFile=loveBuf=null;loveSt='';player?.pause();if(love>0)endLove();keep('own');keep('love');$('files').value=$('love').value='';song=0;beat=0;title();kept()};
 Promise.all(['own','love'].map(k=>idb('readonly',s=>s.get(k)))).then(([o,l])=>{if(o?.length&&!own.length)own=o;if(l&&!loveFile){loveFile=l;readLove()}title();kept();sortLove()}).catch(()=>{});
 GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.createElement('b');b.id='g'+i;n.textContent=c;if(i===0)b.className='p';if(i>5)b.className='g';b.append(n,'');b.onclick=()=>{if(live){if(i===0&&!loveFile){$('q1').click();return}if(i===0&&!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Pour vous':'For you',label:''});return}const s=$('name').value.trim().replace(/^@/,'')||'Velours';if(i===0&&!loveFile){$('q1').click();return}gift('hand:'+s.toLowerCase(),s,c)};$('menu').append(b)});
@@ -611,8 +613,8 @@ function onEvent(type,d){
   const u=d?.user;if(!u)return;const id=String(u.uniqueId||u.userId||'').toLowerCase(),name=u.nickname||u.uniqueId;if(!id||!name||bans.has(id))return;
   if(d.userIdentity?.isFollowerOfAnchor||d.userIdentity?.isAnchor)fans.add(id);const ok=!cfg.fol||fans.has(id);
   if(type==='WebcastSocialMessage'){if(/follow/i.test(JSON.stringify(d.common?.displayText||''))||+d.action===1){fans.add(id);if(!Filter(name,extra()))say(T().wel(name));
-    /* Un nouvel abonné lance Allô doudou, une seule fois par personne */
-    if(!bans.has(id)&&!newFans.has(id)){newFans.add(id);shows.push({a:'love',id,name:safe(name),label:cfg.lang==='fr'?'vient de s\'abonner':'just followed'})}}}
+    /* Un nouvel abonné : toute la file danse sur Allô doudou et on le remercie, une seule fois par personne. Ceux qui attendent sont remerciés ensemble */
+    if(!bans.has(id)&&!newFans.has(id)){newFans.add(id);const w=shows.find(s=>s.a==='fan'&&s.k===undefined);if(w)w.names.push(safe(name));else shows.push({a:'fan',id,name:safe(name),names:[safe(name)]})}}}
   else if(type==='WebcastChatMessage'){
     let c=String(d.comment||'').trim();if(!c)return;if(Dirty(c,extra()))c='***'; // le filtre cache le texte, la personne joue quand même
     lastMsg.set(id,{s:[...c].slice(0,90).join(''),t:clock});if(lastMsg.size>400)lastMsg.delete(lastMsg.keys().next().value);

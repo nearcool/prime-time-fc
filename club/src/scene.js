@@ -121,21 +121,25 @@ function draw(){
   if(S?.a==='clear'&&S.out){const q=cl((k-.6)/3.6),bx=-5.2+q*11.5;broom.visible=q<1;broom.position.set(bx,0,-2.4);broom.scale.set(1.25,1.25,2);broom.rotation.z=.25+(still?0:Math.sin(k*9)*.14);
     for(const p of S.out){const c=get(p),[x0,z]=slot(p.slot),on=bx>x0-.5,x=on?bx+.55+p.slot%4*.14:x0;rest(c);arms(c,2.5,2.5,0);c.P.scale.setScalar(.56);c.P.visible=x<5;c.P.position.set(x,0,z);if(on){walk(c,k*18);c.P.rotation.z=-.3}}}
 
+  // a new follower: the whole line and the bouncer dance, the follower in front
+  const fan=S?.a==='fan'&&S.k!==undefined,fs=still?0:Math.sin(k*Math.PI*1.75),groove=(c,i,o=1)=>{const turn=Math.floor(k/3.5)%2;c.P.position.y+=Math.abs(fs)*.17;c.P.rotation.z=-fs*.09*o;c.P.rotation.y+=fs*.25;turn?arms(c,2.5+fs*.25*o,2.5-fs*.25*o):arms(c,1.7+fs*.85*o,1.7-fs*.85*o);c.L[0].rotation.x=fs*.4;c.L[1].rotation.x=-fs*.4;c.head.rotation.z=fs*.12;c.mouth.scale.y=.9};
+  if(fan){const c=get(S.p);rest(c);c.P.scale.setScalar(.72*Math.max(.01,v));c.P.position.set(.25,-ST,4.55);groove(c,0)}
   // street
   const q=cl(1-t/(phase==='arrive'?1.1:3.4)),BX=.62,GX=-.95,GZ=1.15,yes=phase==='verdict'&&verdict,no=phase==='verdict'&&!verdict;
   rest(bouncer);bouncer.P.position.set(BX,-ST,.95);bouncer.hip.position.y=HY+Math.sin(c0*1.8)*.012;bouncer.P.rotation.y=-.18;bouncer.crown.visible=!!boss;
   if(yes){arms(bouncer,.5,1.75);bouncer.P.rotation.y=.25;bouncer.mouth.scale.y=.8}else if(no){bouncer.A[0].rotation.set(-1.5,0,-.35);bouncer.head.rotation.y=still?0:Math.sin(clock*12)*.35;bouncer.P.rotation.y=-.5}else if(cur)bouncer.P.rotation.y=-.42;
+  if(fan&&!yes&&!no)groove(bouncer,1,-1);
   if(s.mouth>clock)bouncer.mouth.scale.y=.35+Math.abs(Math.sin(clock*17))*1.1;
   rope.rotation.z=mix(rope.rotation.z,yes?-1.45:0,.14);
   const wait=i=>[GX-.95-i*.8,GZ+.3+i*.5];
-  line.slice(0,3).forEach((p,i)=>{const c=get(p),[x,z]=wait(i);rest(c);c.P.scale.setScalar(.72);c.P.position.set(x,-ST,z);c.P.rotation.y=.45+Math.sin(c0*1.4+p.beat)*.12;c.up.rotation.z=Math.sin(c0*2+p.beat)*.04});
+  line.slice(0,3).forEach((p,i)=>{const c=get(p),[x,z]=wait(i);rest(c);c.P.scale.setScalar(.72);c.P.position.set(x,-ST,z);c.P.rotation.y=.45+Math.sin(c0*1.4+p.beat)*.12;c.up.rotation.z=Math.sin(c0*2+p.beat)*.04;if(fan)groove(c,i,i%2?1:-1)});
   if(cur){const c=get(cur);rest(c);c.P.scale.setScalar(.84);let x=GX,z=GZ,y=-ST,ry=.45;c.P.visible=true;
     c.P.position.set(x,y,z);
     if(phase==='arrive'){const e=ease(q);x=mix(-4.3,GX,e);z=mix(2.2,GZ,e);ry=1.2;c.P.position.set(x,y,z);walk(c,clock*11)}
     else if(phase==='plead'||phase==='think'){arms(c,.45+Math.abs(Math.sin(c0*2))*.2,.45+Math.abs(Math.sin(c0*2.3))*.5);c.mouth.scale.y=.45+Math.abs(Math.sin(c0*9))*.5}
     else if(yes){if(q<.45)arms(c,2.6,2.6);else{const e=(q-.45)/.55,a=cl(e/.35),b=cl((e-.35)/.35),d=cl((e-.7)/.3);x=mix(mix(GX,-.1,a),DX,b);z=mix(mix(GZ,2.1,a),1.7,b);z=mix(z,-.6,d);y=-ST+ST*ease(cl((d-.45)/.4));ry=d>0?Math.PI:b>0?1.9:.9;c.P.position.set(x,y,z);walk(c,clock*12)}}
     else if(no&&q>.45){const e=ease((q-.45)/.55);c.P.position.set(mix(GX,-4.6,e),y,mix(GZ,2.3,e));ry=-1.3;walk(c,clock*11);c.head.rotation.x=.3}
-    c.P.rotation.y=ry}
+    c.P.rotation.y=ry;if(fan&&(phase==='plead'||phase==='think'))groove(c,0)}
   sweep();gl.render(scene,cam);lighter();
 
   /* texts above the picture */
@@ -155,6 +159,7 @@ function draw(){
   if(phase==='full'){text(T().full,W/2,H*.4,52,'#ffe03b','#1a1030');text(T().night,W/2,H*.4+44,24,'#fff','#1a1030')}
   if(S&&S.k!==undefined){
     if(S.a==='mega'){g.save();g.translate(0,H*.205);show1(S);g.restore()}
+    else if(fan){const[a,b]=at(.25,-ST,4.55);g.save();g.globalAlpha=v;text(S.txt[0],W/2,b+32,42,'#ffe03b','#1a1030',W-30);text(S.txt[1],W/2,b+68,23,'#fff','#1a1030');for(let i=0;i<8;i++){const q=(c0*.22+i*.37)%1;heart(a+Math.sin(i*2.4)*W*.3+Math.sin(c0*2+i)*8,b-q*H*.3,8+i%3*4,'#ff8fb0',(1-q)*v)}g.restore()}
     else if(S.txt){const y=H*.385;g.save();g.translate(W/2,y);g.scale(.6+v*.4,.6+v*.4);g.globalAlpha=v;text(S.txt[0],0,0,42,S.a==='kick'||S.a==='clear'?'#ff8a7a':'#ffe03b','#1a1030',W-30);text(S.txt[1],0,37,23,'#fff','#1a1030',W-30);g.restore()}}
   confetti(s);
 }
