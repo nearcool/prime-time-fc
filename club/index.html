@@ -20,7 +20,7 @@ footer{background:#2a0c16;padding:8px 16px 12px}
 #menu{background:#2a0c16;padding:6px 8px 4px;display:flex;flex-wrap:wrap;gap:5px}
 #cta{flex:1 0 100%;margin:0;text-align:center;font-size:17px;font-weight:800;line-height:1.2}
 #menu button{flex:1 1 auto;min-height:32px;padding:0 9px;border-radius:8px;background:#fff3dc;color:#2a0c16;font-size:15px;white-space:nowrap}
-#menu button b{color:#b3122f;margin-right:5px;font-size:17px}#menu button b::after{content:'';display:inline-block;width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:50%;box-sizing:border-box;border:2px solid #d98a00;background:radial-gradient(circle at 35% 30%,#fff6c2 0 16%,#ffd23d 20% 60%,#f5b000 64%);box-shadow:0 1px 0 #9a5b00}#menu .p{background:#ffb3c7}#menu .g{background:#ffcf5c}
+#menu button b{color:#b3122f;margin-right:5px;font-size:17px}#menu button b::after{content:'';display:inline-block;width:15px;height:15px;margin-left:4px;vertical-align:-2px;border-radius:50%;box-sizing:border-box;border:2px solid #d98a00;background:radial-gradient(circle at 35% 30%,#fff6c2 0 16%,#ffd23d 20% 60%,#f5b000 64%);box-shadow:0 1px 0 #9a5b00}#plist{list-style:none;padding:0;margin:8px 0}#plist li{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;border-bottom:1px solid #0002}#plist span{flex:1 0 100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}#plist button{min-height:44px;padding:0 12px;font-size:15px}#menu .p{background:#ffb3c7}#menu .g{background:#ffcf5c}
 #don{flex:1 0 100%;margin:0;font-size:14px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row{display:flex;gap:8px;margin:0;align-items:center}.row+.row{margin-top:8px}
 #top{flex:1;margin:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -56,7 +56,7 @@ li span,.step span{flex:1;overflow:hidden;text-overflow:ellipsis}li button,.step
 <p>Touche l'écran une fois après l'ouverture pour activer le son.</p>
 <div class="row wrap"><button id="mus"></button><button id="next">Titre suivant</button><button id="snd"></button><button id="voix"></button></div>
 <div class="row step"><span>Volume de la musique</span><button data-k="vol" data-d="-1" aria-label="Moins">−</button><output id="o-vol"></output><button data-k="vol" data-d="1" aria-label="Plus">+</button></div>
-<label>Ta playlist (tes fichiers audio)<input id="files" type="file" accept="audio/*,.mp3,.m4a,.wav" multiple></label>
+<label>Musiques de fond : choisis un ou plusieurs fichiers, audio ou vidéo. Elles passent à la suite.<input id="files" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov" multiple></label><ul id="plist"></ul>
 <label>Le son du cadeau « Allô doudou » : une vidéo ou un fichier audio, le jeu joue les 14 premières secondes<input id="love" type="file" accept="video/*,audio/*,.mp4,.mov,.mp3,.m4a,.wav"></label>
 <p id="kept" role="status" style="font-weight:800"></p><div class="row wrap"><button id="hear">Écouter le son du cadeau</button><button id="wipe">Revenir à la musique du jeu</button></div>
 <p>Utilise seulement des musiques que tu as le droit de diffuser : TikTok peut couper un live pour un titre protégé.</p>
@@ -155,7 +155,6 @@ function audio(){
   const lim=ac.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=8;lim.connect(ac.destination);
   sfx=ac.createGain();mus=ac.createGain();amb=ac.createGain();for(const x of [sfx,mus,amb]){x.gain.value=0;x.connect(lim)}
   noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate);const q=noise.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=Math.random()*2-1;
-  const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=noise;s.loop=true;f.type='bandpass';f.frequency.value=650;f.Q.value=.5;s.connect(f).connect(amb);s.start();
   nextAt=ac.currentTime+.1;setInterval(music,60);levels();ac.resume();
 }
 function levels(){if(!ac)return;const n=ac.currentTime;sfx.gain.setTargetAtTime(cfg.snd?1:0,n,.05);amb.gain.setTargetAtTime(cfg.snd?.045:0,n,.3);mus.gain.setTargetAtTime(cfg.mus?cfg.vol*.07:0,n,.1)}
@@ -164,7 +163,7 @@ function note(bus,f,at,d,v,type,to=f,cut=0){const o=ac.createOscillator(),a=ac.c
 function hiss(bus,at,d,v,type,freq,q=.7,swell=false){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();s.buffer=noise;f.type=type;f.frequency.value=freq;f.Q.value=q;
   if(swell){a.gain.setValueAtTime(.001,at);a.gain.linearRampToValueAtTime(v,at+d*.2)}else a.gain.setValueAtTime(v,at);a.gain.exponentialRampToValueAtTime(.001,at+d);s.connect(f).connect(a).connect(bus);s.start(at,Math.random()*(3-Math.min(d,2.9)));s.stop(at+d)}
 const tone=(f,d=.15,v=.1,type='square',to=f)=>{if(cfg.snd&&ac)note(sfx,f,ac.currentTime,d,v,type,to)};
-const crowd=(d,v)=>{if(cfg.snd&&ac)hiss(sfx,ac.currentTime,Math.min(d,2.9),v,'bandpass',900,.6,true)};
+const crowd=()=>{};
 const thump=v=>{if(!cfg.snd||!ac)return;const n=ac.currentTime;note(sfx,190,n,.1,v,'sine',60);hiss(sfx,n,.04,v*.6,'highpass',1800)};
 const clang=()=>{tone(840,.35,.07,'triangle',800);tone(1370,.25,.04,'sine',1340)};
 const claps=()=>{if(cfg.snd&&ac)[0,.36,.72,.9,1.08,1.44,1.62,1.8,1.98].forEach(x=>{for(let i=0;i<3;i++)hiss(sfx,ac.currentTime+x+i*.012,.09,.16,'bandpass',1500,.9)})};
@@ -220,8 +219,15 @@ function startLove(){
   else if(loveFile&&slow){slow.muted=false;slow.currentTime=0;slow.play().catch(()=>{})}
 }
 function endLove(){love=0;try{loveSrc?.stop()}catch{}loveSrc=null;slow?.pause();if(ac)lbus.gain.cancelScheduledValues(ac.currentTime);beat=0;nextAt=0;title()}
-function title(){$('song').textContent='♪ '+(love>0?LOVE.n:own.length?own[song%own.length].name.replace(/\.\w+$/,''):SONGS[song%4].n)}
-function play(){if(!own.length||!ac)return;if(!player){player=new Audio();player.onended=skip;ac.createMediaElementSource(player).connect(mus)}URL.revokeObjectURL(player.src);player.src=URL.createObjectURL(own[song%own.length]);player.play().catch(()=>{})}
+/* Le son Allô doudou rangé par erreur dans la musique de fond part sur son cadeau */
+function sortLove(){const i=own.findIndex(f=>/^v24044gl0000da70r1fog65mh59ug0lg/.test(f.name));if(i<0)return;const f=own[i];if(!loveFile){loveFile=f;keep('love',f);readLove()}drop(i)}
+/* Liste des musiques choisies, avec ce qu'on peut faire de chacune */
+function plist(){const u=$('plist');u.replaceChildren(...own.map((f,i)=>{const li=document.createElement('li'),s=document.createElement('span'),now=i===song%own.length;s.textContent=(i+1)+'. '+f.name.replace(/\.\w+$/,'')+(now?' (en cours)':'');
+  const b=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.setAttribute('aria-label',t+', musique '+(i+1));x.onclick=fn;return x};
+  li.append(s,b('Écouter',()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love');endLove()}cfg.mus=true;show();song=i;play();title()}),b('Mettre sur Allô doudou',()=>{loveFile=f;keep('love',f);drop(i);readLove()}),b('Retirer',()=>drop(i)));return li}))}
+function drop(i){const c=song%own.length;own.splice(i,1);keep('own',own.length?own:undefined);if(i<c)song=c-1;else song=own.length?c%own.length:0;if(i===c){player?.pause();if(own.length)play();else{beat=0;nextAt=0}}title();kept()}
+function title(){$('song').textContent=love>0?'♪ '+LOVE.n:own.length?'':'♪ '+SONGS[song%4].n;plist()}
+function play(){if(!own.length||!ac)return;if(!player){player=new Audio();player.onended=skip;player.onerror=()=>{if(own.length>1)setTimeout(skip,800);else say('Ce fichier ne se lit pas, essaie un autre')};ac.createMediaElementSource(player).connect(mus)}URL.revokeObjectURL(player.src);player.src=URL.createObjectURL(own[song%own.length]);player.play().catch(()=>{})}
 function skip(){song++;beat=0;title();play()}
 function music(){
   if(!ac||ac.state!=='running')return;if(love>0&&loveFile&&(loveBuf||slow)){player?.pause();return}if(own.length&&!(love>0)){if(!player)play();if(player){if(cfg.mus&&player.paused&&!player.ended)player.play().catch(()=>{});if(!cfg.mus)player.pause()}return}
@@ -525,13 +531,12 @@ function show(){for(const k of ['vote','vol'])$('o-'+k).textContent=cfg[k];$('fo
 for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{const k=b.dataset.k;cfg[k]=clamp(cfg[k]+ +b.dataset.d,...LIM[k]);show()};
 for(const k of ['fol','mus','snd','bub','voix'])$(k).onclick=()=>{cfg[k]=!cfg[k];show()};
 $('lang').onclick=()=>{cfg.lang=cfg.lang==='en'?'fr':'en';show()};$('next').onclick=skip;
-$('files').onchange=e=>{if(!e.target.files.length)return;own=[...e.target.files];song=0;keep('own',own);title();kept();play()};
+$('files').onchange=e=>{if(!e.target.files.length)return;const n=own.length;own=[...own,...e.target.files];e.target.value='';keep('own',own);if(!n){song=0;play()}title();kept();sortLove()};
 $('love').onchange=e=>{if(!e.target.files[0])return;loveFile=e.target.files[0];keep('love',loveFile);kept();readLove()};
 $('hear').onclick=()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love');endLove();return}if(loveFile&&!loveBuf&&slow){slow.muted=false}startLove()};
 $('wipe').onclick=()=>{own=[];loveFile=loveBuf=null;loveSt='';player?.pause();if(love>0)endLove();keep('own');keep('love');$('files').value=$('love').value='';song=0;beat=0;title();kept()};
-idb('readonly',s=>s.get('own')).then(x=>{if(x?.length&&!own.length){own=x;title();kept()}}).catch(()=>{});
-idb('readonly',s=>s.get('love')).then(x=>{if(x&&!loveFile){loveFile=x;kept();readLove()}}).catch(()=>{});
-GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.createElement('b');b.id='g'+i;n.textContent=c;if(i===1)b.className='p';if(i>5)b.className='g';b.append(n,'');b.onclick=()=>{if(live)return;const s=$('name').value.trim().replace(/^@/,'')||'Velours';if(i===1&&!loveFile)say('Choisis le son dans Réglages, partie Musique');gift('hand:'+s.toLowerCase(),s,c)};$('menu').append(b)});
+Promise.all(['own','love'].map(k=>idb('readonly',s=>s.get(k)))).then(([o,l])=>{if(o?.length&&!own.length)own=o;if(l&&!loveFile){loveFile=l;readLove()}title();kept();sortLove()}).catch(()=>{});
+GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.createElement('b');b.id='g'+i;n.textContent=c;if(i===1)b.className='p';if(i>5)b.className='g';b.append(n,'');b.onclick=()=>{if(live){if(i===1&&!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Pour vous':'For you',label:''});return}const s=$('name').value.trim().replace(/^@/,'')||'Velours';if(i===1&&!loveFile)say('Choisis le son dans Réglages, partie Musique');gift('hand:'+s.toLowerCase(),s,c)};$('menu').append(b)});
 {const d=document.createElement('p');d.id='don';$('menu').append(d)}
 $('words').oninput=()=>{cfg.words=$('words').value;save('cfg2',cfg)};
 $('again').onclick=()=>{newNight();$('set').close()};$('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();
