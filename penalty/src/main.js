@@ -87,7 +87,7 @@ const HOME=new THREE.Vector3(-1.4,0,1.75),BALL0=new THREE.Vector3(0,.31,0);
 let shot=null,T=0,hold=.6;
 
 function startShot(){
-  const q=S.queue[0];shot={...q,...shoot(q.corner)};T=0;shot.done=false;
+  const q=S.queue[0];shot={...q,...shoot(q.corner)};T=S.queue.length>1?.4:0;shot.done=false;
   const c=spot(q.corner),k=col(q.corner),low=q.corner>3;
   // where the ball really ends
   shot.aim=shot.result==='post'?(k===1?new THREE.Vector3(R(-.5,.5),GH,GZ+.2):new THREE.Vector3((k?1:-1)*GW/2,low?.9:2.2,GZ+.2)):shot.result==='saved'?new THREE.Vector3(c.x,c.y+(k===1?(low?.1:.15):0),GZ+(k===1?1.15:.75)):c.clone().setZ(GZ-ND+.3);
@@ -97,13 +97,13 @@ function startShot(){
 function settle(){
   const r=shot.result;shot.done=true;S.queue.shift();let first=false;
   if(r==='goal'){S.chat++;const p=S.players[who(shot)]??={name:shot.name,goals:0};p.name=shot.name;p.goals++;first=p.goals===PRIME}else S.keeper++;
-  const gold=r==='goal'&&isPrime(shot);save();hud();bar();const b=$('big');b.className='';void b.offsetWidth;b.replaceChildren({goal:'GOAL!',saved:'SAVED!',post:'POST!'}[r],Object.assign(document.createElement('small'),{textContent:first?shot.name+' is in PRIME!':shot.name}));b.className='show '+r;
+  const gold=r==='goal'&&isPrime(shot);save();hud();bar();const b=$('big');b.className='';void b.offsetWidth;b.replaceChildren({goal:'GOAL!',saved:'SAVED!',post:'POST!'}[r],Object.assign(document.createElement('small'),{textContent:first?shot.name+' is in PRIME!':shot.name}));b.className='show '+r+(S.queue.length?' quick':'');
   if(r==='goal'){cheer=2.6;shake=.25;bulge={x:shot.aim.x,y:shot.aim.y-GH/2,a:.6,t:0};sfx.goal();if(gold){party();dress(shot);if(first)setTimeout(sfx.prime,750)}}
   else if(r==='saved'){sfx.saved();shake=.12}else{sfx.post();shake=.2}
 }
 const KICK=1.35,FLY=.5,END=4;
 function play(dt){
-  T+=dt*(S.queue.length>12?1.7:S.queue.length>4?1.3:1);const s=striker,k=keeper,u=T-KICK,f=cl(u/FLY);rest(s);rest(k);
+  const wait=S.queue.length-busy();T+=dt*(wait>7?2:wait>3?1.6:wait?1.25:1);const s=striker,k=keeper,u=T-KICK,f=cl(u/FLY);rest(s);rest(k);
   const go=ease((T-.45)/(KICK-.45));s.P.position.set(mix(HOME.x,-.42,go),0,mix(HOME.z,.42,go));s.P.rotation.y=-.34*(1-go*.4);
   if(T<KICK){if(T>.45)run(s,(T-.45)*17);const w=ease((T-KICK+.28)/.28);if(w>0){s.L[1].leg.rotation.x=mix(s.L[1].leg.rotation.x,-1.15,w);s.L[1].knee.rotation.x=-w}}
   else{const a=cl(u/.16);s.L[1].leg.rotation.x=mix(-1.15,1.25,ease(a))*(1-ease((u-.35)/.3));s.L[1].knee.rotation.x=a-1;s.A[0].rotation.z=-1.1;s.A[1].rotation.z=1;s.up.rotation.x=-.14}
@@ -124,7 +124,7 @@ function play(dt){
   else{if(!shot.done){settle();shot.v=shot.result==='goal'?new THREE.Vector3(0,.3,.5):shot.result==='saved'?new THREE.Vector3((col(shot.corner)-1)*.5+R(-.5,.5),2.4,2.6):new THREE.Vector3((col(shot.corner)-1)*-1.1||R(-1,1),1.2,3.4)}
     shot.v.y-=dt*12;ball.position.addScaledVector(shot.v,dt);if(ball.position.y<.31){ball.position.y=.31;shot.v.y=Math.abs(shot.v.y)*.5;shot.v.x*=.8;shot.v.z*=.75}if(shot.result==='goal'&&ball.position.z>GZ-.5)shot.v.z=0;ball.rotation.x+=dt*shot.v.z*3}
   discs.forEach((m,i)=>{const on=i+1===shot.corner,z=on?.7+.05*Math.sin(T*11):.66;m.material.opacity=on?1-ease(f*2.2):.5*(1-ease(u/.2));m.scale.set(z,z,1)});
-  if(T>=END){shot=null;hold=S.queue.length?.1:.35;$('tag').textContent='';dress();discs.forEach((m,i)=>{m.material.map=faces[i][0]})}
+  if(T>=(wait?KICK+FLY+1.15:END)){shot=null;hold=wait?0:.35;$('tag').textContent='';dress();discs.forEach((m,i)=>{m.material.map=faces[i][0]})}
 }
 function idle(dt){
   hold-=dt;rest(striker);rest(keeper);const b=Math.sin(clock*2.2);striker.P.position.copy(HOME);striker.P.rotation.y=-.34;striker.B.position.y=Math.max(0,b)*.02;striker.A.forEach((a,i)=>{a.rotation.z=(i?1:-1)*(.42+b*.05)});striker.head.rotation.y=Math.sin(clock*.7)*.18;
@@ -139,11 +139,14 @@ function aim(x=0,y=0){cam.position.set(x,15.2+y,GZ+27);cam.lookAt(x,.55+y,GZ)}
 function size(){const w=innerWidth,h=Math.round(cv.getBoundingClientRect().height)||innerHeight;if(w===VW&&h===VH)return;VW=w;VH=h;gl.setSize(w,h,false);cam.aspect=w/h;
   // the goal fills 89% of the width, on a wide screen the height decides
   cam.fov=Math.max(2*Math.atan(3.66/30.6/cam.aspect)*180/Math.PI,24);cam.updateProjectionMatrix();aim();cam.updateMatrixWorld();$('ask').style.top=sy(0,GH+.1,GZ)[1]+'px'}
-function crowd(){const j=cheer>0?.42:.06;O.rotation.set(0,0,0);O.scale.setScalar(1);seats.forEach(([x,y,z,p],i)=>{O.position.set(x,y+(still?0:Math.abs(Math.sin(clock*(cheer>0?8:2.2)+p))*j),z);O.updateMatrix();fans.setMatrixAt(i,O.matrix)});fans.instanceMatrix.needsUpdate=true}
+let fr=0;function crowd(){if(cheer<=0&&fr++%3)return;const j=cheer>0?.42:.06;O.rotation.set(0,0,0);O.scale.setScalar(1);seats.forEach(([x,y,z,p],i)=>{O.position.set(x,y+(still?0:Math.abs(Math.sin(clock*(cheer>0?8:2.2)+p))*j),z);O.updateMatrix();fans.setMatrixAt(i,O.matrix)});fans.instanceMatrix.needsUpdate=true}
 function flakes(dt){let any=false;bits.forEach((b,i)=>{if(b.l>0){any=true;b.l-=dt;b.y-=b.v*dt;b.r+=b.s*dt;O.position.set(b.x+Math.sin(b.r)*.25,Math.max(.03,b.y),b.z);O.rotation.set(b.r,b.r*.7,0);O.scale.setScalar(Math.min(1,b.l))}else O.scale.setScalar(0);O.updateMatrix();conf.setMatrixAt(i,O.matrix)});conf.instanceMatrix.needsUpdate=true;conf.visible=any}
-function step(dt){clock+=dt;cheer=Math.max(0,cheer-dt);shake=Math.max(0,shake-dt);shot?play(dt):idle(dt);netStep(dt);const s=still?0:shake*.35;aim(Math.sin(clock*71)*s,Math.cos(clock*63)*s);crowd();flakes(dt);
+function step(dt){clock+=dt;cheer=Math.max(0,cheer-dt);shake=Math.max(0,shake-dt);shot?play(dt):idle(dt);netStep(dt);const s=still?0:shake*.35;aim(Math.sin(clock*71)*s,Math.cos(clock*63)*s);flakes(dt);
   const p=striker.P.position,[x,y]=sy(p.x,2.72+striker.B.position.y,p.z);$('tag').style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}
-let last=0;function frame(n){const dt=Math.min(.05,(n-last)/1000);last=n;size();step(dt);gl.render(scene,cam);requestAnimationFrame(frame)}
+let last=0;// a slow phone skips images but the match keeps real time, and the picture gets lighter until it is smooth
+const LIGHT=[2,1.5,1.15,.85];let level=0,slow=0,seen=0;
+function lighter(ms){if(ms>250||document.hidden)return;seen++;if(ms>27)slow++;if(seen<45)return;if(slow>22&&level<LIGHT.length-1){level++;gl.setPixelRatio(Math.min(devicePixelRatio||1,LIGHT[level]));VW=0;if(level===2){sun.shadow.mapSize.set(512,512);sun.shadow.map?.dispose();sun.shadow.map=null}}seen=slow=0}
+function frame(n){const ms=n-last;last=n;size();let dt=Math.min(.5,Math.max(0,ms/1000));do{const d=Math.min(.05,dt);step(d);dt-=d}while(dt>.001);crowd();gl.render(scene,cam);lighter(ms);requestAnimationFrame(frame)}
 
 /* ---------- interface ---------- */
 function hud(){$('sc').textContent=S.chat+' – '+S.keeper;
