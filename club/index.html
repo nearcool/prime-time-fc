@@ -53,7 +53,7 @@ html:not(.d3) #gl{display:none}
 .d3 #feed{top:25.5%;background:#17103ae0;font:900 15px/1.4 Nunito,sans-serif;z-index:2}.d3 #x3{float:right;margin-bottom:10px}.d3 #set .row{clear:both;margin-bottom:10px}
 </style></head><body><button id="win" lang="fr">Ouvrir en fenêtre 9:16</button>
 <script>
-if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?73d1897a"><\/script>')}
+if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?93e2c982"><\/script>')}
 if(matchMedia('(pointer:fine)').matches){
   const e=document.documentElement,fit=()=>{const z=Math.min(innerWidth/540,innerHeight/960);e.classList.add('pc');document.body.style.zoom=z;document.body.style.marginTop=Math.max(0,(innerHeight/z-960)/2)+'px';e.classList.toggle('large',innerWidth-540*z>440)};
   fit();addEventListener('resize',fit);
@@ -86,7 +86,7 @@ if(matchMedia('(pointer:fine)').matches){
 <p>Utilise seulement des musiques que tu as le droit de diffuser : TikTok peut couper un live pour un titre protégé.</p>
 <h2>Accès et filtre</h2>
 <div class="row wrap"><button id="fol"></button><button id="bub"></button><button id="lang"></button></div>
-<p>Grosse insulte, racisme ou menace dans le chat : la personne est exclue du jeu. Insulte légère, numéro ou compte Snap et Insta : son message n'est pas affiché. Le jeu ne peut pas effacer un message dans TikTok, active aussi le filtre de mots-clés de ton LIVE.</p>
+<p>Message sexuel, raciste ou homophobe : le texte est remplacé par ***, mais la personne joue quand même. Le reste s'affiche normalement. Le jeu ne peut pas effacer un message dans TikTok, active aussi le filtre de mots-clés de ton LIVE.</p>
 <label>Mots interdits en plus, séparés par des virgules<textarea id="words" rows="2"></textarea></label>
 <p id="noban">Personne n'est exclu.</p><ul id="bans"></ul>
 <h2>Cadeaux</h2><p>Un cadeau déclenche l'animation du plus gros palier atteint : 20 pièces donnent le mégaphone (15). Chaque rose lance Allô doudou ; dix roses d'un coup font aussi rentrer la personne. Sans chat connecté, touche un cadeau du menu pour le lancer avec le pseudo écrit en bas.</p>
@@ -124,11 +124,16 @@ const Grave=(()=>{
     return false;
   };
 })();
-/* Racisme et menaces en plusieurs mots : exclu aussi. Insultes légères, vulgarité, numéros et comptes : le message est seulement caché */
+/* Racisme et menaces en plusieurs mots, vulgarité, numéros de téléphone */
 const plainWords=s=>' '+String(s).normalize('NFKD').replace(/[\u0300-\u036f\u200b-\u200f\ufeff]/g,'').toLowerCase().replace(/[013457@$]/g,c=>({0:'o',1:'i',3:'e',4:'a',5:'s',7:'t','@':'a',$:'s'}[c])).replace(/(.)\1{2,}/gu,'$1').split(/[^\p{L}]+/u).filter(Boolean).join(' ')+' ';
 const THREAT=/ (sales? (arabes?|noire?s?|juifs?|juives?|blancs?|blanches?|races?|musulmans?|chretiens?|chinois|gitans?|roms?|rebeus?|renois?|francais|africains?)|(vais|va|vas) (te |vous |la |le )(tuer|buter|crever|egorger|violer|frapper|planter)|(va|vas|allez) ((?:mourir|crever)(?! de (?:rire|faim|soif|chaud|froid|honte))|te pendre|te tuer|te suicider)|(pends|tue|bute) toi) /;
-const LIGHT=/ (suce|suces|sucer|suceuse|suceur|teubs?|mrd|branle|branler|te baiser|baise|baises|mongols?|mongole|gogols?|gogole|triso|trisos|abrutis?|abrutie|debiles?|cretins?|cretine|idiots?|idiote|imbeciles?|clochards?|clocharde|boloss|bolosse|bouffons?|bouffonne|pouf+iasses?|petasses?|grognasses?|garces?|cassos|trou de balle|trou du|gros porcs?|grosse (vache|truie)|sale (gros|grosse|moche|chien|chienne|porc)|creve (chien|sale)|idiot|moron|loser|dumbass|retarded|snap|snapchat|insta|instagram|telegram|whatsapp) /;
-const Filter=(s,extra=[])=>Grave(s,extra)||THREAT.test(plainWords(s))||LIGHT.test(plainWords(s))||/^ creve $/.test(plainWords(s))||/(\d[ .\-_/]*){9,}/.test(String(s).normalize('NFKC'));
+const LIGHT=/ (suce|sucer|suceuse|suceur|teubs?|te baiser|baise|branle|branler) /;
+const Filter=(s,extra=[])=>Grave(s,extra)||THREAT.test(plainWords(s))||LIGHT.test(plainWords(s))||/(\d[ .\-_/]*){9,}/.test(String(s).normalize('NFKC'));
+/* Messages du chat : seulement le sexuel, le raciste et l'homophobe, plus les mots ajoutés dans les réglages. Filter, plus strict, sert pour les pseudos */
+const SEXUAL=/ (bites?|teubs?|zobs?|chattes?|couilles?|culs?|penis|vagins?|nichons?|suce|suces|sucer|suceuses?|suceurs?|baise|baises|te baiser|baise moi|branle|branler|branlette|sodom\w*|ejacul\w*|orgasmes?|levrette|godes?|sexe|sex|porn\w*|nudes?|xxx|onlyfans|viol|viols|violer|violeurs?|pedo|pedophil\w*|dicks?|cocks?|pussy|cunt|rape|rapist|blowjob) /;
+const RACIST=/ (negres?|negresses?|negros?|nigg\w+|bougnoul\w*|bicots?|youpin\w*|chinetoques?|niakoue?s?|bamboulas?|feujs?|hitler|nazis?|heil|chink|spic|paki|coon|pd|pds|pedes?|tapettes?|tarlouzes?|gouines?|fag|faggots?|sales? (arabes?|noire?s?|juifs?|juives?|blancs?|blanches?|races?|musulmans?|chretiens?|chinois|gitans?|roms?|rebeus?|renois?|francais|africains?)) /;
+const Dirty=(s,extra=[])=>{const w=plainWords(s),t=' '+w.trim().split(' ').reduce((a,x)=>{const l=a.at(-1);if(x.length===1&&l?.one)l.t+=x;else a.push({t:x,one:x.length===1});return a},[]).map(x=>x.t).join(' ')+' ';
+  return [w,t].some(x=>SEXUAL.test(x)||RACIST.test(x)||extra.some(e=>{const q=plainWords(e).trim();return q&&x.includes(' '+q+' ')}))};
 </script>
 <script>
 {
@@ -137,16 +142,16 @@ const SKIN=['#f1c9a0','#d9a06b','#a86b3c','#6e4326'],HAIR=['#2a1a10','#5b331a','
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d,p='club-')=>{try{return JSON.parse(localStorage.getItem(p+k))??d}catch{return d}};
 const save=(k,v,p='club-')=>{try{localStorage.setItem(p+k,JSON.stringify(v))}catch{}};
-const cfg={vote:18,fol:true,snd:true,mus:true,vol:6,lang:'fr',bub:true,voix:true,words:'',...load('cfg2',{})};
+const cfg={vote:18,fol:false,snd:true,mus:true,vol:6,lang:'fr',bub:true,voix:true,words:'',...load('cfg2',{})};
 const LIM={vote:[6,40],vol:[1,10]},FULL=18,STAY=30,inClaude=!!window.claude||/claude/.test(location.hostname);
-const TXT={fr:{p3:['Écris ton message pour convaincre le vigile','Abonne-toi pour jouer'],cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',ask:'Écris un message pour rentrer !',say:'écris-moi un truc',conv:'Convaincu',
+const TXT={fr:{p3:['Écris ton message pour convaincre le vigile','Abonne-toi pour jouer','Abonne-toi = Allô doudou'],cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',ask:'Écris un message pour rentrer !',say:'écris-moi un truc',conv:'Convaincu',
  g:['Allô doudou','Rentre','Mégaphone','Vire','Vire tout','Club à ton nom','Joue le vigile','Club à ton nom + vigile'],
  b:{enter:n=>[n,'rentre direct !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
  hello:n=>n+' vous dit bonsoir !',chez:n=>'Chez '+n,
  ok:['Bon. Allez, rentre.','Tu m\'as eu. Entre.','Ok, mais tu danses !','Vite, avant que je change d\'avis.','T\'es marrant toi. Entre.'],ko:['J\'ai lu deux fois. C\'est toujours non !','Bien tenté, mais c\'est non.','Reviens avec une meilleure excuse.','Même ma mère, je l\'ai refusée.','Non. Et bonne soirée.'],
  first:['Convaincs-moi.','Pourquoi toi ?','Je t\'écoute.','T\'as dix secondes.'],again:['Tu l\'as déjà dit.','Je suis pas sourd.'],
  any:['Mouais.','Continue…','Et alors ?','J\'hésite.','C\'est tout ?','Pas mal. Encore.','Je note.']},
-en:{p3:['Write a message to convince the bouncer','Follow to play'],cta:n=>`Club ${n}/${FULL} · Write to get in`,ctaF:'followers',inn:'Inside',yes:'YES',no:'NO',join:n=>n+' joins the line',fol:n=>n+', follow to join the line',wel:n=>'Welcome '+n+'! Talk to the bouncer',card:'Kicked out. Keep the chat clean',full:'FULL HOUSE!',night:'New night starting',line:'The line is full, try again soon',top:'Regulars',none:'Convince the bouncer to get in',don:'Top gifts: ',don0:'A gift starts an animation',test:'TEST MODE: simulated chat, not real viewers',end:'Test finished',ask:'Write a message to get in!',say:'say something',conv:'Convinced',
+en:{p3:['Write a message to convince the bouncer','Follow to play','Follow = Hello baby'],cta:n=>`Club ${n}/${FULL} · Write to get in`,ctaF:'followers',inn:'Inside',yes:'YES',no:'NO',join:n=>n+' joins the line',fol:n=>n+', follow to join the line',wel:n=>'Welcome '+n+'! Talk to the bouncer',card:'Kicked out. Keep the chat clean',full:'FULL HOUSE!',night:'New night starting',line:'The line is full, try again soon',top:'Regulars',none:'Convince the bouncer to get in',don:'Top gifts: ',don0:'A gift starts an animation',test:'TEST MODE: simulated chat, not real viewers',end:'Test finished',ask:'Write a message to get in!',say:'say something',conv:'Convinced',
  g:['Hello baby','Get in','Megaphone','Kick one','Kick all','Club in your name','Be the bouncer','Your club + bouncer'],
  b:{enter:n=>[n,'walks right in!'],love:n=>['Hello baby?','with love from '+n],mega:n=>[n,'write your message!'],kick:(n,x)=>[x+', out!','kicked by '+n],clear:n=>['EVERYBODY OUT!','swept away by '+n],name:n=>['Chez '+n,'the club is yours!'],boss:n=>[n+' is the bouncer!','write YES or NO to decide']},
  hello:n=>n+' says good evening!',chez:n=>'Chez '+n,
@@ -166,6 +171,8 @@ const IDEAS=[
  [/\b(euros?|argent|billets?|fric|payer|pourboire|money|cash|bribe)\b/,-8,{fr:['Je suis pas à vendre !','Range ton billet.'],en:['I am not for sale!','Keep your money.']}],
  [/\b(nul|moche|degage|bouge|relou|ferme la|naze|ugly|lame|move|stupid|bete)\b/,-20,{fr:['Mauvaise idée, ça.','Tu veux vraiment rentrer ?'],en:['Bad idea.','Do you even want to get in?']}]];
 const GIFTS=[1,10,15,30,150,199,250,400],ACT=['love','enter','mega','kick','clear','name','boss','both'];
+/* Une seule fois : ouvre le jeu à tout le monde et efface les anciennes exclusions automatiques */
+if(!load('open1',0)){cfg.fol=false;save('cfg2',cfg);save('bans',[]);save('open1',1)}
 const T=()=>TXT[cfg.lang];
 let line=[],inside=[],cur=null,plea='',pleaT=0,score=30,said=new Set(),talk='',shows=[],love=0,club=null,boss=null,lastMsg=new Map(),don=new Map(load('don',{t:0}).t>Date.now()-432e5?load('don').d:[]),bans=new Map(load('bans',[])),fans=new Set(),regs=new Map(load('regs',[]));
 let phase='arrive',t=1,verdict=null,bubble='',night=1,alias=0,W=0,H=0,clock=0,feedT=0,fx=[],ac=null,live=false;
@@ -607,7 +614,7 @@ function onEvent(type,d){
     /* Un nouvel abonné lance Allô doudou, une seule fois par personne */
     if(!bans.has(id)&&!newFans.has(id)){newFans.add(id);shows.push({a:'love',id,name:safe(name),label:cfg.lang==='fr'?'vient de s\'abonner':'just followed'})}}}
   else if(type==='WebcastChatMessage'){
-    const c=String(d.comment||'').trim();if(!c)return;if(Grave(c,extra())||THREAT.test(plainWords(c)))return ban(id,name);if(Filter(c,extra()))return;
+    let c=String(d.comment||'').trim();if(!c)return;if(Dirty(c,extra()))c='***'; // le filtre cache le texte, la personne joue quand même
     lastMsg.set(id,{s:[...c].slice(0,90).join(''),t:clock});if(lastMsg.size>400)lastMsg.delete(lastMsg.keys().next().value);
     const m=shows[0];if(m?.a==='mega'&&m.id===id&&!m.msg){m.msg=lastMsg.get(id).s;m.d=m.k+7;return}
     if(boss?.id===id&&cur&&phase!=='verdict'){const w=plain(c).split(/[^\p{L}]+/u),y=w.some(x=>['oui','yes','ouais','ok','si'].includes(x)),n=w.some(x=>['non','no','nope','nan'].includes(x));if(y!==n){boss.w=0;decide(y);return}}
