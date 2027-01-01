@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {Filter} from './filter.js';
 import {shoot,parse,col} from './rules.js';
 import {wake,setOn,sfx} from './sound.js';
+import {setup,read} from './live.js';
 
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=x=>(x=cl(x),x*x*(3-2*x)),mix=(a,b,q)=>a+(b-a)*q,R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
@@ -11,11 +12,13 @@ const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=x=>(x=cl(x),x*x*(3-2*x)),mi
 /* ---------- saved state ---------- */
 // players: goals of each name. 3 goals and the player is in PRIME, with the gold shirt
 const KEY='prime-penalty',PRIME=3,id=n=>n.toLocaleLowerCase();
-let S={chat:0,keeper:0,players:{},queue:[],sound:true};
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o){for(const k of['chat','keeper'])if(Number.isInteger(o[k])&&o[k]>=0)S[k]=o[k];S.sound=o.sound!==false;
-  for(const p of Object.values(o.players||{}))if(p&&typeof p.name==='string'&&Number.isInteger(p.goals)&&p.goals>0)S.players[id(p.name)]={name:p.name.slice(0,20),goals:p.goals};
-  if(Array.isArray(o.queue))S.queue=o.queue.filter(q=>q&&typeof q.name==='string'&&q.corner>=1&&q.corner<=6).map(q=>({name:q.name.slice(0,20),corner:q.corner,rose:!!q.rose}))}}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},goals=n=>S.players[id(n)]?.goals||0,isPrime=n=>goals(n)>=PRIME;
+let S={chat:0,keeper:0,players:{},queue:[],credit:{},sound:true,fol:true};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){for(const k of['chat','keeper'])if(Number.isInteger(o[k])&&o[k]>=0)S[k]=o[k];S.sound=o.sound!==false;S.fol=o.fol!==false;for(const[k,n]of Object.entries(o.credit||{}))if(Number.isInteger(n)&&n>0)S.credit[k]=n;
+  for(const[k,p]of Object.entries(o.players||{}))if(p&&typeof p.name==='string'&&Number.isInteger(p.goals)&&p.goals>0)S.players[k]={name:p.name.slice(0,20),goals:p.goals};
+  if(Array.isArray(o.queue))S.queue=o.queue.filter(q=>q&&typeof q.name==='string'&&q.corner>=1&&q.corner<=6).map(q=>({name:q.name.slice(0,20),corner:q.corner,rose:!!q.rose,...(typeof q.uid==='string'&&{uid:q.uid})}))}}catch{}
+// a player from the chat is known by the TikTok account, a typed one by the name
+let demo=0;const who=q=>q.uid?'@'+q.uid:id(q.name);
+const save=()=>{if(!demo)try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},isPrime=q=>(S.players[who(q)]?.goals||0)>=PRIME;
 const hash=s=>[...id(s)].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7);
 
 /* ---------- scene ---------- */
@@ -68,7 +71,7 @@ function player({skin,hair,shirt,hand,keeper}){
 const striker=player({skin:'#f6cfae',hair:'#6b3415',shirt:GOLD}),keeper=player({skin:'#dba268',hair:'#f2b233',shirt:'#74d08a',hand:'#ffd02e',keeper:true});keeper.pr.visible=false;
 scene.add(striker.P,keeper.P);keeper.P.rotation.y=Math.PI;
 const HAIR=['#6b3415','#2a1c18','#e0a63a','#8c4a1f','#3d2a22'];
-function dress(name){const gold=!name||isPrime(name),n=name?hash(name)%98+1:22;striker.sm.color.set(gold?GOLD:'#ffffff');striker.hm.color.set(name?HAIR[hash(name+'h')%HAIR.length]:HAIR[0]);
+function dress(q){const name=q?.name,gold=!q||isPrime(q),n=name?hash(name)%98+1:22;striker.sm.color.set(gold?GOLD:'#ffffff');striker.hm.color.set(name?HAIR[hash(name+'h')%HAIR.length]:HAIR[0]);
   striker.pr.material.map?.dispose();striker.pr.material.map=tex(256,160,(g,w,h)=>{g.fillStyle=NAVY;g.textAlign='center';g.textBaseline='middle';g.font='120px Lilita,sans-serif';g.fillText(n,w/2,h/2+4)});striker.pr.material.needsUpdate=true}
 const ball=new THREE.Group();scene.add(ball);mesh(ball3(.31),mat('#fff',{roughness:.35}),ball,0,0,0,true);{const v=new THREE.IcosahedronGeometry(1).attributes.position,seen=new Set();for(let i=0;i<v.count;i++){const p=new THREE.Vector3().fromBufferAttribute(v,i).normalize(),k=p.toArray().map(x=>x.toFixed(2)).join();if(seen.has(k))continue;seen.add(k);const m=mesh(new THREE.CircleGeometry(.11,5),flat('#15171f'),ball);m.position.copy(p).multiplyScalar(.309);m.lookAt(p.clone().multiplyScalar(2))}}
 // confetti
@@ -89,18 +92,18 @@ function startShot(){
   // where the ball really ends
   shot.aim=shot.result==='post'?(k===1?new THREE.Vector3(R(-.5,.5),GH,GZ+.2):new THREE.Vector3((k?1:-1)*GW/2,low?.9:2.2,GZ+.2)):shot.result==='saved'?new THREE.Vector3(c.x,c.y+(k===1?(low?.1:.15):0),GZ+(k===1?1.15:.75)):c.clone().setZ(GZ-ND+.3);
   shot.bend=R(-.6,.6);shot.reach=shot.result==='saved'?c.y:shot.high?CY[0]:CY[1];
-  dress(q.name);$('tag').textContent=q.name;discs.forEach((m,i)=>{m.material.map=faces[i][+(i+1===q.corner)]});bar();sfx.whistle();
+  dress(q);$('tag').textContent=q.name;discs.forEach((m,i)=>{m.material.map=faces[i][+(i+1===q.corner)]});bar();sfx.whistle();
 }
 function settle(){
   const r=shot.result;shot.done=true;S.queue.shift();let first=false;
-  if(r==='goal'){S.chat++;const p=S.players[id(shot.name)]??={name:shot.name,goals:0};p.goals++;first=p.goals===PRIME}else S.keeper++;
-  const gold=r==='goal'&&isPrime(shot.name);save();hud();bar();const b=$('big');b.className='';void b.offsetWidth;b.replaceChildren({goal:'GOAL!',saved:'SAVED!',post:'POST!'}[r],Object.assign(document.createElement('small'),{textContent:first?shot.name+' is in PRIME!':shot.name}));b.className='show '+r;
-  if(r==='goal'){cheer=2.6;shake=.25;bulge={x:shot.aim.x,y:shot.aim.y-GH/2,a:.6,t:0};sfx.goal();if(gold){party();dress(shot.name);if(first)setTimeout(sfx.prime,750)}}
+  if(r==='goal'){S.chat++;const p=S.players[who(shot)]??={name:shot.name,goals:0};p.name=shot.name;p.goals++;first=p.goals===PRIME}else S.keeper++;
+  const gold=r==='goal'&&isPrime(shot);save();hud();bar();const b=$('big');b.className='';void b.offsetWidth;b.replaceChildren({goal:'GOAL!',saved:'SAVED!',post:'POST!'}[r],Object.assign(document.createElement('small'),{textContent:first?shot.name+' is in PRIME!':shot.name}));b.className='show '+r;
+  if(r==='goal'){cheer=2.6;shake=.25;bulge={x:shot.aim.x,y:shot.aim.y-GH/2,a:.6,t:0};sfx.goal();if(gold){party();dress(shot);if(first)setTimeout(sfx.prime,750)}}
   else if(r==='saved'){sfx.saved();shake=.12}else{sfx.post();shake=.2}
 }
 const KICK=1.35,FLY=.5,END=4;
 function play(dt){
-  T+=dt*(S.queue.length>4?1.3:1);const s=striker,k=keeper,u=T-KICK,f=cl(u/FLY);rest(s);rest(k);
+  T+=dt*(S.queue.length>12?1.7:S.queue.length>4?1.3:1);const s=striker,k=keeper,u=T-KICK,f=cl(u/FLY);rest(s);rest(k);
   const go=ease((T-.45)/(KICK-.45));s.P.position.set(mix(HOME.x,-.42,go),0,mix(HOME.z,.42,go));s.P.rotation.y=-.34*(1-go*.4);
   if(T<KICK){if(T>.45)run(s,(T-.45)*17);const w=ease((T-KICK+.28)/.28);if(w>0){s.L[1].leg.rotation.x=mix(s.L[1].leg.rotation.x,-1.15,w);s.L[1].knee.rotation.x=-w}}
   else{const a=cl(u/.16);s.L[1].leg.rotation.x=mix(-1.15,1.25,ease(a))*(1-ease((u-.35)/.3));s.L[1].knee.rotation.x=a-1;s.A[0].rotation.z=-1.1;s.A[1].rotation.z=1;s.up.rotation.x=-.14}
@@ -121,7 +124,7 @@ function play(dt){
   else{if(!shot.done){settle();shot.v=shot.result==='goal'?new THREE.Vector3(0,.3,.5):shot.result==='saved'?new THREE.Vector3((col(shot.corner)-1)*.5+R(-.5,.5),2.4,2.6):new THREE.Vector3((col(shot.corner)-1)*-1.1||R(-1,1),1.2,3.4)}
     shot.v.y-=dt*12;ball.position.addScaledVector(shot.v,dt);if(ball.position.y<.31){ball.position.y=.31;shot.v.y=Math.abs(shot.v.y)*.5;shot.v.x*=.8;shot.v.z*=.75}if(shot.result==='goal'&&ball.position.z>GZ-.5)shot.v.z=0;ball.rotation.x+=dt*shot.v.z*3}
   discs.forEach((m,i)=>{const on=i+1===shot.corner,z=on?.7+.05*Math.sin(T*11):.66;m.material.opacity=on?1-ease(f*2.2):.5*(1-ease(u/.2));m.scale.set(z,z,1)});
-  if(T>=END){shot=null;hold=S.queue.length?.1:.35;$('tag').textContent='';dress('');discs.forEach((m,i)=>{m.material.map=faces[i][0]})}
+  if(T>=END){shot=null;hold=S.queue.length?.1:.35;$('tag').textContent='';dress();discs.forEach((m,i)=>{m.material.map=faces[i][0]})}
 }
 function idle(dt){
   hold-=dt;rest(striker);rest(keeper);const b=Math.sin(clock*2.2);striker.P.position.copy(HOME);striker.P.rotation.y=-.34;striker.B.position.y=Math.max(0,b)*.02;striker.A.forEach((a,i)=>{a.rotation.z=(i?1:-1)*(.42+b*.05)});striker.head.rotation.y=Math.sin(clock*.7)*.18;
@@ -147,15 +150,43 @@ function hud(){$('sc').textContent=S.chat+' – '+S.keeper;
   const top=Object.values(S.players).sort((a,b)=>b.goals-a.goals).slice(0,3);$('top').replaceChildren(...top.map(p=>{const d=document.createElement('div'),n=document.createElement('span'),g=document.createElement('b');n.textContent=p.name;g.textContent=p.goals>=PRIME?'PRIME '+p.goals:p.goals+'/'+PRIME;d.append(n,g);return d}))}
 function bar(){const from=shot&&!shot.done?1:0;$('q').replaceChildren(...S.queue.slice(from).map((q,i)=>{const b=document.createElement('button'),e=document.createElement('em'),x=document.createElement('u');b.type='button';e.textContent=q.corner;x.textContent='✕';b.append((q.rose?'🌹 ':'')+q.name,e,x);b.setAttribute('aria-label','Remove '+q.name+', corner '+q.corner);b.onclick=()=>{const k=S.queue.indexOf(q);if(k>=0&&!(k===0&&shot&&!shot.done)){S.queue.splice(k,1);save();bar()}};return b}))}
 let mt=0;const say=s=>{$('msg').textContent=s;clearTimeout(mt);if(s)mt=setTimeout(()=>say(''),3200)};
+const busy=()=>shot&&!shot.done?1:0;
+function put(p){let i=S.queue.length;if(p.rose){i=busy();while(S.queue[i]?.rose)i++}S.queue.splice(i,0,p)}
 // A rose only moves the player up the queue, behind earlier roses. It never changes the odds of the shot
-const add=rose=>{wake();const t=$('in').value.trim(),m=t.match(/^(.*[^\s])\s*(?:🌹|\srose)$/iu);let p=m&&parse(m[1]);if(p)rose=true;else p=parse(t);if(!p)return say('Type a name and a corner from 1 to 6, like "leo 3"');if(Filter(p.name))return say('This name is blocked');p.rose=rose;let i=S.queue.length;if(rose){i=shot&&!shot.done?1:0;while(S.queue[i]?.rose)i++}S.queue.splice(i,0,p);save();$('in').value='';say('');bar();sfx.tap();$('q').scrollLeft=rose?0:1e5};
+const add=rose=>{wake();const t=$('in').value.trim(),m=t.match(/^(.*[^\s])\s*(?:🌹|\srose)$/iu);let p=m&&parse(m[1]);if(p)rose=true;else p=parse(t);if(!p)return say('Type a name and a corner from 1 to 6, like "leo 3"');if(Filter(p.name))return say('This name is blocked');p.rose=rose;put(p);save();$('in').value='';say('');bar();sfx.tap();$('q').scrollLeft=rose?0:1e5};
 $('f').onsubmit=e=>{e.preventDefault();add(false)};$('rose').onclick=()=>add(true);
-const snd=()=>{$('snd').textContent=S.sound?'🔊':'🔇';$('snd').setAttribute('aria-label',S.sound?'Turn sound off':'Turn sound on');setOn(S.sound)};$('snd').onclick=()=>{S.sound=!S.sound;save();snd()};
-let sure=0;$('new').onclick=()=>{const b=$('new');if(!sure){b.textContent='Sure?';b.className='sure';sure=setTimeout(()=>{sure=0;b.textContent='New match';b.className=''},2600);return}clearTimeout(sure);sure=0;b.textContent='New match';b.className='';Object.assign(S,{chat:0,keeper:0,players:{},queue:[]});shot=null;hold=.5;$('tag').textContent='';$('big').className='';dress('');discs.forEach((m,i)=>{m.material.map=faces[i][0]});save();hud();bar();sfx.whistle()};
+const snd=()=>{$('snd').textContent='Son : '+(S.sound?'oui':'non');$('fol').textContent='Abonnés seulement : '+(S.fol?'oui':'non');setOn(S.sound)};$('snd').onclick=()=>{S.sound=!S.sound;save();snd()};
+let sure=0;$('new').onclick=()=>{const b=$('new');if(!sure){b.textContent='Sure?';b.className='sure';sure=setTimeout(()=>{sure=0;b.textContent='New match';b.className=''},2600);return}clearTimeout(sure);sure=0;b.textContent='New match';b.className='';Object.assign(S,{chat:0,keeper:0,players:{},queue:[],credit:{}});shot=null;hold=.5;$('tag').textContent='';$('big').className='';dress();discs.forEach((m,i)=>{m.material.map=faces[i][0]});save();hud();bar();sfx.whistle()};
+
+/* ---------- TikTok LIVE chat ---------- */
+// "3", "3!!", "coin 3": one single digit from 1 to 6. One waiting shot per viewer, a new comment changes its corner
+const ASK=$('ask').textContent,followers=new Set();let nt=0,asked=-9,live=false;
+const note=s=>{$('ask').textContent=s;$('ask').className='note';clearTimeout(nt);nt=setTimeout(()=>{$('ask').textContent=ASK;$('ask').className=''},3200)};
+function onEvent(e){
+  const name=Filter(e.name)?'Player':[...e.name.replace(/\s+/g,' ').trim()].slice(0,14).join('')||'Player',k='@'+e.id;if(e.follower)followers.add(e.id);
+  const mine=S.queue.find((q,i)=>i>=busy()&&q.uid===e.id);
+  if(e.type==='follow'){followers.add(e.id);note('Welcome '+name+'! Comment 1–6')}
+  else if(e.type==='gift'){S.credit[k]=(S.credit[k]||0)+e.count;if(mine&&!mine.rose){S.queue.splice(S.queue.indexOf(mine),1);useRose(mine);put(mine);note('🌹 '+name+' shoots first!')}else note('🌹 '+name+', comment 1–6 to shoot first!')}
+  else{const m=e.text.length<=14&&e.text.match(/^[^0-9]*([1-6])[^0-9]*$/);if(!m)return;
+    if(mine)mine.corner=+m[1];
+    else if(!S.credit[k]&&S.fol&&!followers.has(e.id)){if(clock-asked>5){asked=clock;note(name+', follow to play!')}return}
+    else{const p={name,corner:+m[1],uid:e.id,rose:false};if(S.credit[k])useRose(p);if(!p.rose&&S.queue.length>=40)return;put(p)}}
+  save();bar();
+}
+function useRose(p){const k='@'+p.uid;p.rose=true;if(--S.credit[k]<=0)delete S.credit[k]}
+$('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();$('fol').onclick=()=>{S.fol=!S.fol;save();snd()};
+// Test: viewers named "Test", sent through the same code as the real chat. The real match comes back afterwards
+let kept=null;const reset=()=>{shot=null;hold=.5;$('tag').textContent='';$('big').className='';dress();discs.forEach((m,i)=>{m.material.map=faces[i][0]});hud();bar()};
+function endDemo(){if(!demo)return;clearInterval(demo);demo=0;const{sound,fol}=S;S=Object.assign(JSON.parse(kept),{sound,fol});$('demo').textContent='Tester avec un faux chat';reset();note('Test over')}
+$('demo').onclick=()=>{if(demo)return endDemo();if(live)return;kept=JSON.stringify(S);let s=0;
+  const ev=(t,n,x,f=true)=>{const o=read(t,{user:{uniqueId:'demo:'+n,nickname:'Test '+n},userIdentity:{isFollowerOfAnchor:f},...x});if(o)onEvent(o)},chat=(n,c,f)=>ev('WebcastChatMessage',n,{comment:String(c)},f),any=()=>1+Math.floor(Math.random()*6);
+  const plan={1:()=>chat('Leo',3),2:()=>chat('Mia',5),3:()=>chat('Sam',1),4:()=>chat('Zoe',6),5:()=>ev('WebcastGiftMessage','Zoe',{repeatCount:1,repeatEnd:1,giftDetails:{giftType:1}}),9:()=>chat('Max',2,false),13:()=>ev('WebcastSocialMessage','Max',{action:1},false),15:()=>chat('Max',2,false)};
+  demo=setInterval(()=>{s++;if(s>45)return endDemo();plan[s]?plan[s]():s>15&&s<38&&s%4===0&&chat('Leo',any())},1000);Object.assign(S,{chat:0,keeper:0,players:{},queue:[],credit:{}});$('demo').textContent='Arrêter le test';$('set').close();reset()};
 for(const t of['pointerdown','touchend','click'])addEventListener(t,wake,{passive:true});
 // the bar stays above the iPhone keyboard, the match does not move
 const vv=window.visualViewport;if(vv){const f=()=>{const k=Math.max(0,innerHeight-vv.height-vv.offsetTop);$('bar').style.transform=k>60?`translateY(${-k}px)`:'';$('bar').style.paddingBottom=k>60?'8px':'';if(scrollY)scrollTo(0,0)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f)}
 let lock=null;const awake=async()=>{try{if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}catch{}};addEventListener('pointerdown',awake,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden){awake();last=performance.now()}});
 
+setup({uid:$('uid'),key:$('key'),button:$('conn'),state:$('state')},onEvent,v=>{live=v;if(v)endDemo();$('open').style.background=v?'#2f9c50':''});
 hud();bar();snd();
-Promise.all(['40px Lilita','40px Nunito'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{paintDiscs();dress('');requestAnimationFrame(n=>{last=n;frame(n)})});
+Promise.all(['40px Lilita','40px Nunito'].map(f=>document.fonts.load(f))).catch(()=>{}).then(()=>{paintDiscs();dress();requestAnimationFrame(n=>{last=n;frame(n)})});
