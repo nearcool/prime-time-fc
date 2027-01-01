@@ -1,13 +1,16 @@
 // Every sound and the music are synthesised here: no audio file, no existing song
-let ac=null,out=null,mus=null,noise=null,next=0,step=0,on=true;
+let ac=null,out=null,mus=null,noise=null,next=0,step=0,on=true,tune=true;const LOUD=.8;
 export const ready=()=>!!ac;
 export function setOn(v){on=v;if(out)out.gain.setTargetAtTime(v?1:0,ac.currentTime,.03)}
+export function setMusic(v){tune=v;if(mus)mus.gain.setTargetAtTime(v?LOUD:0,ac.currentTime,.05)}
+// iPhone stops the sound when Safari is left: start it again on return
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
 export function wake(){
   if(ac){if(ac.state!=='running')ac.resume();return}
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;ac=new C();
   const lim=ac.createDynamicsCompressor();lim.threshold.value=-12;lim.ratio.value=8;lim.connect(ac.destination);
-  out=ac.createGain();out.gain.value=on?1:0;out.connect(lim);mus=ac.createGain();mus.gain.value=.34;mus.connect(out);
+  out=ac.createGain();out.gain.value=on?1:0;out.connect(lim);mus=ac.createGain();mus.gain.value=tune?LOUD:0;mus.connect(out);
   noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   next=ac.currentTime+.1;setInterval(music,50);ac.resume();
 }
@@ -18,11 +21,11 @@ function hit(bus,t,d,v,freq,type='highpass'){const s=ac.createBufferSource(),f=a
 const BASS=[[38,0,3,6,10],[43,0,3,6,10],[36,0,3,6,10],[45,0,4,8,12]],CH=[[62,65,69],[62,67,71],[60,64,67],[61,64,69]],LEAD=[69,0,0,72,0,74,0,0,72,0,69,0,67,0,0,0,71,0,0,74,0,71,0,0,67,0,0,0,0,0,0,0,67,0,0,72,0,76,0,0,74,0,72,0,67,0,0,0,69,0,73,0,76,0,0,0,73,0,69,0,0,0,0,0];
 function music(){
   if(ac.state!=='running')return;if(next<ac.currentTime)next=ac.currentTime+.05;const d=60/116/4;
-  while(next<ac.currentTime+.2){const s=step%16,b=Math.floor(step/16)%4,full=Math.floor(step/64)%2,t=next;
+  while(next<ac.currentTime+.2){const s=step%16,b=Math.floor(step/16)%4,full=Math.floor(step/64)%4!==3,t=next;
     if(s%8===0||s===6)note(mus,130,t,.16,.75,'sine',44);if(s%8===4){hit(mus,t,.12,.22,1500,'bandpass');hit(mus,t+.015,.1,.16,1700,'bandpass')}if(s%2===0)hit(mus,t,.03,s%4===2?.1:.05,8000);
     if(BASS[b].indexOf(s,1)>0)note(mus,hz(BASS[b][0]),t,.24,.5,'sawtooth',hz(BASS[b][0]),420);
     if(s===2||s===5||s===10||s===13)for(const m of CH[b])note(mus,hz(m),t,.15,.1,'square',hz(m),1900);
-    const l=LEAD[step%64];if(full&&l)note(mus,hz(l),t,.26,.17,'triangle');
+    const l=LEAD[step%64];if(full&&l){note(mus,hz(l),t,.3,.2,'triangle');note(mus,hz(l+12),t,.16,.05,'sine')}
     step++;next+=d}
 }
 const T=()=>ac.currentTime,ok=()=>ac&&ac.state==='running'&&on;

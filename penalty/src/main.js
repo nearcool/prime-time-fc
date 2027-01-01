@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {Filter} from './filter.js';
 import {shoot,parse,col} from './rules.js';
-import {wake,setOn,sfx} from './sound.js';
+import {wake,setOn,setMusic,sfx} from './sound.js';
 import {setup,read} from './live.js';
 
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -12,8 +12,8 @@ const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=x=>(x=cl(x),x*x*(3-2*x)),mi
 /* ---------- saved state ---------- */
 // players: goals of each name. 3 goals and the player is in PRIME, with the gold shirt
 const KEY='prime-penalty',PRIME=3,id=n=>n.toLocaleLowerCase();
-let S={chat:0,keeper:0,players:{},queue:[],credit:{},sound:true,only:false};
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o){for(const k of['chat','keeper'])if(Number.isInteger(o[k])&&o[k]>=0)S[k]=o[k];S.sound=o.sound!==false;S.only=o.only===true;for(const[k,n]of Object.entries(o.credit||{}))if(Number.isInteger(n)&&n>0)S.credit[k]=n;
+let S={chat:0,keeper:0,players:{},queue:[],credit:{},sound:true,tune:true,only:false};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o){for(const k of['chat','keeper'])if(Number.isInteger(o[k])&&o[k]>=0)S[k]=o[k];S.sound=o.sound!==false;S.only=o.only===true;S.tune=o.tune!==false;for(const[k,n]of Object.entries(o.credit||{}))if(Number.isInteger(n)&&n>0)S.credit[k]=n;
   for(const[k,p]of Object.entries(o.players||{}))if(p&&typeof p.name==='string'&&Number.isInteger(p.goals)&&p.goals>0)S.players[k]={name:p.name.slice(0,20),goals:p.goals};
   if(Array.isArray(o.queue))S.queue=o.queue.filter(q=>q&&typeof q.name==='string'&&q.corner>=1&&q.corner<=6&&(!q.uid||q.rose)).map(q=>({name:q.name.slice(0,20),corner:q.corner,rose:!!q.rose,...(typeof q.uid==='string'&&{uid:q.uid})}))}}catch{}
 // a player from the chat is known by the TikTok account, a typed one by the name
@@ -167,7 +167,7 @@ function sortLine(){
 // A rose only moves the player up the queue, behind earlier roses. It never changes the odds of the shot
 const add=rose=>{wake();const t=$('in').value.trim(),m=t.match(/^(.*[^\s])\s*(?:🌹|\srose)$/iu);let p=m&&parse(m[1]);if(p)rose=true;else p=parse(t);if(!p)return say('Type a name and a corner from 1 to 6, like "leo 3"');if(Filter(p.name))return say('This name is blocked');p.rose=rose;put(p);save();$('in').value='';say('');bar();sfx.tap();$('q').scrollLeft=rose?0:1e5};
 $('f').onsubmit=e=>{e.preventDefault();add(false)};$('rose').onclick=()=>add(true);
-const snd=()=>{$('snd').textContent='Son : '+(S.sound?'oui':'non');$('fol').textContent='Abonnés seulement : '+(S.only?'oui':'non');setOn(S.sound)};$('snd').onclick=()=>{S.sound=!S.sound;save();snd()};
+const snd=()=>{$('snd').textContent='Son : '+(S.sound?'oui':'non');$('mus').textContent='Musique : '+(S.tune?'oui':'non');setMusic(S.tune);$('fol').textContent='Abonnés seulement : '+(S.only?'oui':'non');setOn(S.sound)};$('snd').onclick=()=>{S.sound=!S.sound;save();snd()};
 let sure=0;$('new').onclick=()=>{const b=$('new');if(!sure){b.textContent='Sure?';b.className='sure';sure=setTimeout(()=>{sure=0;b.textContent='New match';b.className=''},2600);return}clearTimeout(sure);sure=0;b.textContent='New match';b.className='';Object.assign(S,{chat:0,keeper:0,players:{},queue:[],credit:{}});shot=null;hold=.5;$('tag').textContent='';$('big').className='';dress();discs.forEach((m,i)=>{m.material.map=faces[i][0]});save();hud();bar();sfx.whistle()};
 
 /* ---------- TikTok LIVE chat ---------- */
@@ -189,10 +189,10 @@ function onEvent(e){
   sortLine();save();bar();
 }
 function useRose(p){const k='@'+p.uid;p.rose=true;if(--S.credit[k]<=0)delete S.credit[k]}
-$('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();$('fol').onclick=()=>{S.only=!S.only;save();snd()};
+$('mus').onclick=()=>{S.tune=!S.tune;save();snd()};$('open').onclick=()=>$('set').showModal();$('close').onclick=()=>$('set').close();$('fol').onclick=()=>{S.only=!S.only;save();snd()};
 // Test: viewers named "Test", sent through the same code as the real chat. The real match comes back afterwards
 let kept=null;const reset=()=>{shot=null;hold=.5;$('tag').textContent='';$('big').className='';dress();discs.forEach((m,i)=>{m.material.map=faces[i][0]});hud();bar()};
-function endDemo(){if(!demo)return;clearInterval(demo);demo=0;const{sound,only}=S;S=Object.assign(JSON.parse(kept),{sound,only});$('demo').textContent='Tester avec un faux chat';reset();note('Test over')}
+function endDemo(){if(!demo)return;clearInterval(demo);demo=0;const{sound,only,tune}=S;S=Object.assign(JSON.parse(kept),{sound,only,tune});$('demo').textContent='Tester avec un faux chat';reset();note('Test over')}
 $('demo').onclick=()=>{if(demo)return endDemo();if(live)return;kept=JSON.stringify(S);let s=0;
   const ev=(t,n,x,f=true)=>{const o=read(t,{user:{uniqueId:'demo:'+n,nickname:'Test '+n},userIdentity:{isFollowerOfAnchor:f},...x});if(o)onEvent(o)},chat=(n,c,f)=>ev('WebcastChatMessage',n,{comment:String(c)},f),any=()=>1+Math.floor(Math.random()*6);
   const plan={1:()=>chat('Leo',3),2:()=>chat('Mia',5),3:()=>chat('Sam',1),4:()=>chat('Zoe',6),5:()=>ev('WebcastGiftMessage','Zoe',{repeatCount:1,repeatEnd:1,giftDetails:{giftType:1}}),9:()=>chat('Max',2,false),13:()=>ev('WebcastSocialMessage','Max',{action:1},false),15:()=>chat('Max',2,false)};
