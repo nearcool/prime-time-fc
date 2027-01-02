@@ -107,7 +107,7 @@ function draw(){
   const S=s.shows[0],k=S?.k||0,inLove=S?.a==='love'&&S.k!==undefined,bt=c0*s.bpm/60*Math.PI,v=S?.d?Math.min(ease(k/.4),ease((S.d-k)/.4)):0;
   const title=(s.club?T().chez(short(s.club.name,16)):'Le Velours').toUpperCase();paintSign(title);
   const h1=document.querySelector('h1');if(h1.textContent!==title)h1.textContent=title;const n=inside.length+'/'+s.FULL,ce=document.getElementById('count');if(ce.textContent!==n)ce.textContent=n;
-  const say=Math.floor(clock/5)%2?T().p3[s.fol?1:2]:T().p3[0],ct=document.getElementById('cta');if(ct.textContent!==say)ct.textContent=say;
+  const say=T().p3[[0,s.fol?1:2,3][Math.floor(clock/5)%3]],ct=document.getElementById('cta');if(ct.textContent!==say)ct.textContent=say;
   const fit=Math.atan(3.72/17)*2;cam.fov=2*Math.atan(Math.tan(fit/2)/cam.aspect)*180/Math.PI;
   club.visible=!inLove;stage.visible=inLove;g.clearRect(0,0,W,H);
   if(inLove){loveShow(S,k,v,c0);sweep();gl.render(scene,cam);lighter();return confetti(s)}
