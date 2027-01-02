@@ -150,8 +150,8 @@ function draw(){
   sweep();gl.render(scene,cam);lighter();
 
   /* texts above the picture */
-  for(const[p,x,z]of tags){const[a,b]=at(x,-.02,z);text(short(p.name,9),a,b+(p.vp?1:7),13,p.vp?'#ffe03b':'#fff','#1a1030',W*.14);if(p.vp)text(s.left(p),a,b+15,13,'#fff','#1a1030')}
-  {const[a,b]=at(-2.33,1.75,-4.75);text(T().vip,a,b,21,'#ffe03b','#8a1560',W*.28)}
+  for(const[p,x,z]of tags){const[a,b]=at(x,-.02,z);text(short(p.name,9),a,b+7,13,p.vp?'#ffe03b':'#fff','#1a1030',W*.14);}
+  {const[a,b]=at(-2.33,1.75,-4.75);text(T().vip,a,b,21,'#ffe03b','#8a1560',W*.28);if(inside.some(p=>p.vp)){const w=W*.3;box(g,a-w/2,b+10,w,24,8,'#ff2f7f');text(T().nx,a,b+27,13,'#fff','#8a1560',w-10)}}
   const head=(x,z,h)=>at(x,-ST+h,z);
   line.slice(0,3).forEach((p,i)=>{const[x,z]=wait(i),[a,b]=at(x,-ST,z);text((i+1)+' '+short(p.name,9),Math.max(42,a),b+14,15,p.pri?'#ffe03b':'#fff','#1a1030',W*.24)});if(line.length>3)text('+'+(line.length-3),26,at(0,-ST,3.4)[1],18,'#fff','#1a1030');
   if(boss){const[a,b]=at(BX,-ST,.95);text(short(boss.name),a,b+16,18,'#ffe03b','#1a1030',W*.3)}
