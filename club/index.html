@@ -49,11 +49,11 @@ html:not(.d3) #gl{display:none}
 .d3 #open{position:absolute;right:12px;top:30px;width:40px;min-height:40px;padding:0;font-size:0;background:#14103ab0}.d3 #open::after{content:'⚙️';font-size:20px}
 .d3 header{position:absolute;z-index:2;left:3.5%;right:3.5%;top:8.6%;height:52px;border-radius:10px 10px 0 0;background:#17103a;padding:0 16px}.d3 h1{font:27px/1 Lilita,sans-serif;color:#fff;white-space:nowrap}.d3 #count{background:none;color:#9df5da;font:30px/1 Lilita,sans-serif;padding:0}
 .d3 #menu{position:absolute;z-index:2;left:3.5%;right:3.5%;top:calc(8.6% + 52px);padding:0;background:none;gap:4px;justify-content:center}.d3 #cta{background:#f58a4a;color:#17103a;border-radius:0 0 10px 10px;font:19px/38px Lilita,sans-serif;text-transform:uppercase;margin-bottom:3px}
-.d3 #menu button{min-height:27px;padding:0 5px;font:900 12.5px/1 Nunito,sans-serif;background:#fffaf0;color:#17103a}.d3 #menu button b{font:14px/1 Lilita,sans-serif;margin-right:3px}.d3 #menu button b::after{width:12px;height:12px;margin-left:2px;border-width:1.5px;vertical-align:-1px}.d3 #menu .p{background:#ffb3c7}.d3 #menu .g{background:#ffe03b}
+.d3 #menu button{min-height:27px;padding:0 3px;font:900 12px/1 Nunito,sans-serif;background:#fffaf0;color:#17103a}.d3 #menu button b{font:14px/1 Lilita,sans-serif;margin-right:3px}.d3 #menu button b::after{width:12px;height:12px;margin-left:2px;border-width:1.5px;vertical-align:-1px}.d3 #menu .p{background:#ffb3c7}.d3 #menu .g{background:#ffe03b}
 .d3 #feed{top:25.5%;background:#17103ae0;font:900 15px/1.4 Nunito,sans-serif;z-index:2}.d3 #x3{float:right;margin-bottom:10px}.d3 #set .row{clear:both;margin-bottom:10px}
 </style></head><body><button id="win" lang="fr">Ouvrir en fenêtre 9:16</button>
 <script>
-if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?b902de3e"><\/script>')}
+if(/[?&]3d\b/.test(location.search)){document.documentElement.classList.add('d3');document.write('<script src="scene3d.js?249c0bce"><\/script>')}
 if(matchMedia('(pointer:fine)').matches){
   const e=document.documentElement,fit=()=>{const z=Math.min(innerWidth/540,innerHeight/960);e.classList.add('pc');document.body.style.zoom=z;document.body.style.marginTop=Math.max(0,(innerHeight/z-960)/2)+'px';e.classList.toggle('large',innerWidth-540*z>440)};
   fit();addEventListener('resize',fit);
@@ -89,7 +89,7 @@ if(matchMedia('(pointer:fine)').matches){
 <p>Filtre sur non : tous les messages s'affichent, sauf ceux qui contiennent tes mots interdits. Filtre sur oui : un message sexuel, raciste ou homophobe est remplacé par ***, mais la personne joue quand même. Les pseudos insultants restent cachés. Le jeu ne peut pas effacer un message dans TikTok, active aussi le filtre de mots-clés de ton LIVE.</p>
 <label>Mots interdits en plus, séparés par des virgules<textarea id="words" rows="2"></textarea></label>
 <p id="noban">Personne n'est exclu.</p><ul id="bans"></ul>
-<h2>Cadeaux</h2><p>Un cadeau déclenche l'animation du plus gros palier atteint : 40 pièces donnent Vire (30). Allô doudou se lance à partir de 15 pièces d'un coup. En dessous de 10 pièces, pas d'animation. Sans chat connecté, touche un cadeau du menu pour le lancer avec le pseudo écrit en bas.</p>
+<h2>Cadeaux</h2><p>Un cadeau déclenche l'animation du plus gros palier atteint : 40 pièces donnent Vire (30). Allô doudou se lance à partir de 15 pièces d'un coup. 5 pièces : la personne passe devant la file. 10 pièces : elle rentre au coin VIP pour 2 minutes. En dessous de 5 pièces, pas d'animation. Sans chat connecté, touche un cadeau du menu pour le lancer avec le pseudo écrit en bas.</p>
 <h2>Entrée</h2>
 <div class="row step"><span>Temps pour convaincre le vigile, en secondes</span><button data-k="vote" data-d="-2" aria-label="Moins">−</button><output id="o-vote"></output><button data-k="vote" data-d="2" aria-label="Plus">+</button></div>
 <button id="again">Nouvelle soirée</button>
@@ -143,18 +143,18 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const load=(k,d,p='club-')=>{try{return JSON.parse(localStorage.getItem(p+k))??d}catch{return d}};
 const save=(k,v,p='club-')=>{try{localStorage.setItem(p+k,JSON.stringify(v))}catch{}};
 const cfg={vote:18,fol:false,filt:false,snd:true,mus:true,vol:6,lang:'fr',bub:true,voix:true,words:'',...load('cfg2',{})};
-const LIM={vote:[6,40],vol:[1,10]},FULL=18,STAY=30,inClaude=!!window.claude||/claude/.test(location.hostname);
+const LIM={vote:[6,40],vol:[1,10]},FULL=18,VIPS=6,STAY=30,VSTAY=120,inClaude=!!window.claude||/claude/.test(location.hostname);
 const TXT={fr:{p3:['Écris ton message pour convaincre le vigile','Abonne-toi pour jouer','Abonne-toi = Allô doudou'],cta:n=>`Club ${n}/${FULL} · Écris pour rentrer`,ctaF:'abonnés',inn:'Dedans',yes:'OUI',no:'NON',join:n=>n+' fait la queue',fol:n=>n+', abonne-toi pour faire la queue',wel:n=>'Bienvenue '+n+' ! Écris au vigile',card:'Dehors. On reste poli dans le chat',full:'C\'EST COMPLET !',night:'Nouvelle soirée',line:'La file est pleine, réessaie bientôt',top:'Habitués',none:'Convaincs le vigile pour rentrer',don:'Top cadeaux : ',don0:'Un cadeau lance une animation',test:'MODE TEST : faux chat, pas de vrais spectateurs',end:'Test terminé',ask:'Écris un message pour rentrer !',say:'écris-moi un truc',conv:'Convaincu',
- g:['Rentre','Allô doudou','Mégaphone','Vire','Vire tout','Club à ton nom','Joue le vigile','Club à ton nom + vigile'],
- b:{enter:n=>[n,'rentre direct !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],fan:n=>['Merci '+n+' !','pour l\'abonnement'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
+ g:['Passe devant','Coin VIP','Allô doudou','Mégaphone','Vire','Vire tout','Club à ton nom','Joue le vigile','Club à ton nom + vigile'],
+ vip:'COIN VIP',front:n=>n+' passera devant au prochain tour',b:{skip:n=>[n,'passe devant tout le monde !'],enter:n=>[n,'2 minutes au coin VIP !'],love:n=>['Allô doudou ?','de la part de '+n],mega:n=>[n,'écris ton message !'],kick:(n,x)=>[x+', dehors !','viré par '+n],clear:n=>['TOUT LE MONDE DEHORS !','un coup de balai de '+n],name:n=>['Chez '+n,'le club est à ton nom !'],fan:n=>['Merci '+n+' !','pour l\'abonnement'],boss:n=>[n+' est le vigile !','écris OUI ou NON pour décider']},
  hello:n=>n+' vous dit bonsoir !',chez:n=>'Chez '+n,
  ok:['Bon. Allez, rentre.','Tu m\'as eu. Entre.','Ok, mais tu danses !','Vite, avant que je change d\'avis.','T\'es marrant toi. Entre.','Allez, rentre. Mais je t\'ai à l\'œil.','Bon, t\'as gagné. Dépêche-toi.','Rentre avant que je regrette.','Je sais pas pourquoi, mais je dis oui.','Exceptionnellement, c\'est bon.','D\'accord. Mais tu touches pas au DJ.','C\'est ton jour de chance. Passe.','Bien joué. Tu peux entrer.'],ko:['J\'ai lu deux fois. C\'est toujours non !','Bien tenté, mais c\'est non.','Reviens avec une meilleure excuse.','Même ma mère, je l\'ai refusée.','Non. Et bonne soirée.','Non. Et c\'est mon dernier mot.','Ce soir, c\'est non.','La réponse est dans la question. Non.','J\'ai réfléchi une seconde. C\'est non.','Même avec une cravate, c\'est non.','Ta soirée est à la maison.','Le canapé t\'attend, rentre chez toi.','Désolé, c\'est une soirée privée. Privée de toi.','Ton nom est sur la liste. La liste des refusés.','J\'ai demandé au DJ. Il a dit non aussi.','Joli discours. Mauvaise porte.','Demain peut-être. Mais demain, c\'est fermé.','Tu peux écouter la musique d\'ici.','J\'ai dit non à un ministre, hier.','Fais demi-tour, c\'est tout droit.','Presque. Mais presque, c\'est non.','Ma réponse commence par un N.','Mon petit doigt a dit non.','Ça sent le refus, tu trouves pas ?','Recalé. Au suivant !','T\'étais à deux doigts. Mais j\'ai deux doigts.','Il reste une place. Mais elle est pas pour toi.','C\'est non, mais avec le sourire.','Garde ton souffle pour le retour.','Va t\'entraîner devant un miroir.'],
- first:['Convaincs-moi.','Pourquoi toi ?','Je t\'écoute.','T\'as dix secondes.','Vends-moi du rêve.','Donne-moi une seule bonne raison.','Ici, neuf sur dix repartent.','Attention, je suis de mauvaise humeur.','Parle bien, parle vite.','Étonne-moi.','C\'est pour quoi ?','Ton meilleur argument. Maintenant.','Je te préviens, j\'ai tout entendu.','Encore un qui veut rentrer.','Approche. Et sois original.'],again:['Tu l\'as déjà dit.','Je suis pas sourd.','Change de disque.','Tu te répètes, là.','Copier-coller, ça marche pas avec moi.','Trouve autre chose.'],
+ first:['Convaincs-moi.','Pourquoi toi ?','Je t\'écoute.','T\'as dix secondes.','Vends-moi du rêve.','Donne-moi une seule bonne raison.','Attention, je suis de mauvaise humeur.','Parle bien, parle vite.','Étonne-moi.','C\'est pour quoi ?','Ton meilleur argument. Maintenant.','Je te préviens, j\'ai tout entendu.','Encore un qui veut rentrer.','Approche. Et sois original.'],again:['Tu l\'as déjà dit.','Je suis pas sourd.','Change de disque.','Tu te répètes, là.','Copier-coller, ça marche pas avec moi.','Trouve autre chose.'],
  nudge:['Alors ? J\'attends.','Le temps passe.','La file s\'impatiente derrière toi.','T\'as perdu ta langue ?','Je vieillis, là.','Écris-moi un vrai argument.','Plus que quelques secondes.','Le silence, c\'est un non.','Je compte jusqu\'à trois.','Réveille-toi, c\'est ton tour !','Un peu de courage.','Mes pieds me font mal. Accélère.','J\'ai une porte à garder, moi.','Tu réfléchis ou tu dors ?'],
  any:['Mouais.','Continue…','Et alors ?','J\'hésite.','C\'est tout ?','Pas mal. Encore.','Je note.','C\'est léger, ça.','Mon chien argumente mieux.','On me l\'a faite cent fois.','J\'ai bâillé, là.','T\'appelles ça un argument ?','Ma grand-mère dit pareil.','C\'est pas avec ça que tu vas rentrer.','Et la vérité, c\'est quoi ?','Tu lis un papier ou quoi ?','Je te crois à moitié. La petite moitié.','Ça m\'a fait ni chaud ni froid.','Hier, j\'ai entendu mieux.','Intéressant. Non, je rigole.','Développe un peu.','C\'est mignon. Mais c\'est pas assez.','T\'as révisé avant de venir ?','Regarde-moi dans les lunettes et répète.','J\'écoute, mais d\'une oreille.','Le mur derrière moi est plus convaincant.','Tu chauffes. Mais doucement.','Là, tu refroidis.','Je donne deux sur dix.','Il manque un petit quelque chose.','Il manque un peu de cœur, là.','Même la porte est pas convaincue.','C\'est tout ce que t\'as préparé ?']},
 en:{p3:['Write a message to convince the bouncer','Follow to play','Follow = Hello baby'],cta:n=>`Club ${n}/${FULL} · Write to get in`,ctaF:'followers',inn:'Inside',yes:'YES',no:'NO',join:n=>n+' joins the line',fol:n=>n+', follow to join the line',wel:n=>'Welcome '+n+'! Talk to the bouncer',card:'Kicked out. Keep the chat clean',full:'FULL HOUSE!',night:'New night starting',line:'The line is full, try again soon',top:'Regulars',none:'Convince the bouncer to get in',don:'Top gifts: ',don0:'A gift starts an animation',test:'TEST MODE: simulated chat, not real viewers',end:'Test finished',ask:'Write a message to get in!',say:'say something',conv:'Convinced',
- g:['Get in','Hello baby','Megaphone','Kick one','Kick all','Club in your name','Be the bouncer','Your club + bouncer'],
- b:{enter:n=>[n,'walks right in!'],love:n=>['Hello baby?','with love from '+n],mega:n=>[n,'write your message!'],kick:(n,x)=>[x+', out!','kicked by '+n],clear:n=>['EVERYBODY OUT!','swept away by '+n],name:n=>['Chez '+n,'the club is yours!'],fan:n=>['Thanks '+n+'!','for the follow'],boss:n=>[n+' is the bouncer!','write YES or NO to decide']},
+ g:['Skip the line','VIP area','Hello baby','Megaphone','Kick one','Kick all','Club in your name','Be the bouncer','Your club + bouncer'],
+ vip:'VIP',front:n=>n+' will skip the line next time',b:{skip:n=>[n,'skips the line!'],enter:n=>[n,'2 minutes in the VIP area!'],love:n=>['Hello baby?','with love from '+n],mega:n=>[n,'write your message!'],kick:(n,x)=>[x+', out!','kicked by '+n],clear:n=>['EVERYBODY OUT!','swept away by '+n],name:n=>['Chez '+n,'the club is yours!'],fan:n=>['Thanks '+n+'!','for the follow'],boss:n=>[n+' is the bouncer!','write YES or NO to decide']},
  hello:n=>n+' says good evening!',chez:n=>'Chez '+n,
  ok:['Fine. Get in.','You got me. Go.','Ok, but you have to dance!','Quick, before I change my mind.','You are funny. Go in.'],ko:['I read it twice. Still no!','Nice try. No.','Come back with a better excuse.','I even refused my mother.','No. Good night.'],
  first:['Convince me.','Why you?','I am listening.','You have ten seconds.'],again:['You said that already.','I am not deaf.'],
@@ -172,7 +172,7 @@ const IDEAS=[
  [/\b(amis?|potes?|copains?|copines?|equipe|famille|friends?|family|avec nous)\b/,14,{fr:['Ils disent tous ça.','Tes potes m\'ont rien dit.','Tes amis, je les ai refusés aussi.','Viens seul, déjà.'],en:['They all say that.','Your friends said nothing.']}],
  [/\b(euros?|argent|billets?|fric|payer|pourboire|money|cash|bribe)\b/,-8,{fr:['Je suis pas à vendre !','Range ton billet.','Ma patience, elle s\'achète pas.','Même un million, je dis non.'],en:['I am not for sale!','Keep your money.']}],
  [/\b(nul|moche|degage|bouge|relou|ferme la|naze|ugly|lame|move|stupid|bete)\b/,-20,{fr:['Mauvaise idée, ça.','Tu veux vraiment rentrer ?','Continue comme ça et tu dors dehors.','Tu viens de perdre des points.'],en:['Bad idea.','Do you even want to get in?']}]];
-const GIFTS=[10,15,25,30,150,199,250,400],LOVE_MIN=15,ACT=['enter','love','mega','kick','clear','name','boss','both'];
+const GIFTS=[5,10,15,25,30,150,199,250,400],LOVE_MIN=15,ACT=['skip','enter','love','mega','kick','clear','name','boss','both'];
 /* Une seule fois : ouvre le jeu à tout le monde et efface les anciennes exclusions automatiques */
 if(!load('open1',0)){cfg.fol=false;save('cfg2',cfg);save('bans',[]);save('open1',1)}
 const T=()=>TXT[cfg.lang];
@@ -287,7 +287,7 @@ function music(){
 }
 
 /* Voix du vigile : répliques enregistrées dans voix/, dans l'ordre de cette liste. En anglais, la voix du téléphone prend le relais */
-const LINES=["Bon. Allez, rentre.", "Tu m'as eu. Entre.", "Ok, mais tu danses !", "Vite, avant que je change d'avis.", "T'es marrant toi. Entre.", "J'ai lu deux fois. C'est toujours non !", "Bien tenté, mais c'est non.", "Reviens avec une meilleure excuse.", "Même ma mère, je l'ai refusée.", "Non. Et bonne soirée.", "Convaincs-moi.", "Pourquoi toi ?", "Je t'écoute.", "T'as dix secondes.", "Tu l'as déjà dit.", "Je suis pas sourd.", "Mouais.", "Continue…", "Et alors ?", "J'hésite.", "C'est tout ?", "Pas mal. Encore.", "Je note.", "La politesse, j'aime bien.", "Au moins t'es poli.", "Ton anniversaire ? Encore ?", "Bon anniversaire. Je réfléchis.", "Tu partages ?", "Là, tu me parles.", "Montre-moi un pas.", "Le DJ va adorer.", "La flatterie, ça marche un peu.", "Continue, j'écoute.", "J'ai failli sourire.", "Mon œil a bougé, c'est tout.", "Ça, c'est bien vu.", "Un bon point pour toi.", "Ils disent tous ça.", "Tes potes m'ont rien dit.", "Je suis pas à vendre !", "Range ton billet.", "Mauvaise idée, ça.", "Tu veux vraiment rentrer ?", "Allô doudou ?", "Dehors !", "Tout le monde dehors !", "C'est complet !", "Laissez passer !", "Le club change de nom !", "C'est toi le vigile !", "Écoutez bien !", "Allez, rentre. Mais je t'ai à l'œil.", "Bon, t'as gagné. Dépêche-toi.", "Rentre avant que je regrette.", "Je sais pas pourquoi, mais je dis oui.", "Exceptionnellement, c'est bon.", "D'accord. Mais tu touches pas au DJ.", "C'est ton jour de chance. Passe.", "Bien joué. Tu peux entrer.", "Non. Et c'est mon dernier mot.", "Ce soir, c'est non.", "La réponse est dans la question. Non.", "J'ai réfléchi une seconde. C'est non.", "Même avec une cravate, c'est non.", "Ta soirée est à la maison.", "Le canapé t'attend, rentre chez toi.", "Désolé, c'est une soirée privée. Privée de toi.", "Ton nom est sur la liste. La liste des refusés.", "J'ai demandé au DJ. Il a dit non aussi.", "Joli discours. Mauvaise porte.", "Demain peut-être. Mais demain, c'est fermé.", "Tu peux écouter la musique d'ici.", "J'ai dit non à un ministre, hier.", "Fais demi-tour, c'est tout droit.", "Presque. Mais presque, c'est non.", "Ma réponse commence par un N.", "Mon petit doigt a dit non.", "Ça sent le refus, tu trouves pas ?", "Recalé. Au suivant !", "T'étais à deux doigts. Mais j'ai deux doigts.", "Il reste une place. Mais elle est pas pour toi.", "C'est non, mais avec le sourire.", "Garde ton souffle pour le retour.", "Va t'entraîner devant un miroir.", "Vends-moi du rêve.", "Donne-moi une seule bonne raison.", "Ici, neuf sur dix repartent.", "Attention, je suis de mauvaise humeur.", "Parle bien, parle vite.", "Étonne-moi.", "C'est pour quoi ?", "Ton meilleur argument. Maintenant.", "Je te préviens, j'ai tout entendu.", "Encore un qui veut rentrer.", "Approche. Et sois original.", "Change de disque.", "Tu te répètes, là.", "Copier-coller, ça marche pas avec moi.", "Trouve autre chose.", "C'est léger, ça.", "Mon chien argumente mieux.", "On me l'a faite cent fois.", "J'ai bâillé, là.", "T'appelles ça un argument ?", "Ma grand-mère dit pareil.", "C'est pas avec ça que tu vas rentrer.", "Et la vérité, c'est quoi ?", "Tu lis un papier ou quoi ?", "Je te crois à moitié. La petite moitié.", "Ça m'a fait ni chaud ni froid.", "Hier, j'ai entendu mieux.", "Intéressant. Non, je rigole.", "Développe un peu.", "C'est mignon. Mais c'est pas assez.", "T'as révisé avant de venir ?", "Regarde-moi dans les lunettes et répète.", "J'écoute, mais d'une oreille.", "Le mur derrière moi est plus convaincant.", "Tu chauffes. Mais doucement.", "Là, tu refroidis.", "Je donne deux sur dix.", "Il manque un petit quelque chose.", "Il manque un peu de cœur, là.", "Même la porte est pas convaincue.", "C'est tout ce que t'as préparé ?", "Alors ? J'attends.", "Le temps passe.", "La file s'impatiente derrière toi.", "T'as perdu ta langue ?", "Je vieillis, là.", "Écris-moi un vrai argument.", "Plus que quelques secondes.", "Le silence, c'est un non.", "Je compte jusqu'à trois.", "Réveille-toi, c'est ton tour !", "Un peu de courage.", "Mes pieds me font mal. Accélère.", "J'ai une porte à garder, moi.", "Tu réfléchis ou tu dors ?", "Poli, mais pas suffisant.", "Bonsoir. Et au revoir ?", "Tout le monde a son anniversaire ce soir.", "Montre-moi le gâteau d'abord.", "J'ai déjà mangé.", "Sans sauce, ça compte pas.", "Tout le monde dit qu'il danse bien.", "Danse d'abord, on verra après.", "Les compliments, ça marche pas ce soir.", "Je sais que je suis beau. Et alors ?", "Je ris jamais pendant le service.", "Très drôle. Mais c'est non.", "T'abonner, c'est bien. Me convaincre, c'est mieux.", "Partage encore, on verra.", "Tes amis, je les ai refusés aussi.", "Viens seul, déjà.", "Ma patience, elle s'achète pas.", "Même un million, je dis non.", "Continue comme ça et tu dors dehors.", "Tu viens de perdre des points."];
+const LINES=["Bon. Allez, rentre.", "Tu m'as eu. Entre.", "Ok, mais tu danses !", "Vite, avant que je change d'avis.", "T'es marrant toi. Entre.", "J'ai lu deux fois. C'est toujours non !", "Bien tenté, mais c'est non.", "Reviens avec une meilleure excuse.", "Même ma mère, je l'ai refusée.", "Non. Et bonne soirée.", "Convaincs-moi.", "Pourquoi toi ?", "Je t'écoute.", "T'as dix secondes.", "Tu l'as déjà dit.", "Je suis pas sourd.", "Mouais.", "Continue…", "Et alors ?", "J'hésite.", "C'est tout ?", "Pas mal. Encore.", "Je note.", "La politesse, j'aime bien.", "Au moins t'es poli.", "Ton anniversaire ? Encore ?", "Bon anniversaire. Je réfléchis.", "Tu partages ?", "Là, tu me parles.", "Montre-moi un pas.", "Le DJ va adorer.", "La flatterie, ça marche un peu.", "Continue, j'écoute.", "J'ai failli sourire.", "Mon œil a bougé, c'est tout.", "Ça, c'est bien vu.", "Un bon point pour toi.", "Ils disent tous ça.", "Tes potes m'ont rien dit.", "Je suis pas à vendre !", "Range ton billet.", "Mauvaise idée, ça.", "Tu veux vraiment rentrer ?", "Allô doudou ?", "Dehors !", "Tout le monde dehors !", "C'est complet !", "Laissez passer !", "Le club change de nom !", "C'est toi le vigile !", "Écoutez bien !", "Allez, rentre. Mais je t'ai à l'œil.", "Bon, t'as gagné. Dépêche-toi.", "Rentre avant que je regrette.", "Je sais pas pourquoi, mais je dis oui.", "Exceptionnellement, c'est bon.", "D'accord. Mais tu touches pas au DJ.", "C'est ton jour de chance. Passe.", "Bien joué. Tu peux entrer.", "Non. Et c'est mon dernier mot.", "Ce soir, c'est non.", "La réponse est dans la question. Non.", "J'ai réfléchi une seconde. C'est non.", "Même avec une cravate, c'est non.", "Ta soirée est à la maison.", "Le canapé t'attend, rentre chez toi.", "Désolé, c'est une soirée privée. Privée de toi.", "Ton nom est sur la liste. La liste des refusés.", "J'ai demandé au DJ. Il a dit non aussi.", "Joli discours. Mauvaise porte.", "Demain peut-être. Mais demain, c'est fermé.", "Tu peux écouter la musique d'ici.", "J'ai dit non à un ministre, hier.", "Fais demi-tour, c'est tout droit.", "Presque. Mais presque, c'est non.", "Ma réponse commence par un N.", "Mon petit doigt a dit non.", "Ça sent le refus, tu trouves pas ?", "Recalé. Au suivant !", "T'étais à deux doigts. Mais j'ai deux doigts.", "Il reste une place. Mais elle est pas pour toi.", "C'est non, mais avec le sourire.", "Garde ton souffle pour le retour.", "Va t'entraîner devant un miroir.", "Vends-moi du rêve.", "Donne-moi une seule bonne raison.", "Ici, neuf sur dix repartent.", "Attention, je suis de mauvaise humeur.", "Parle bien, parle vite.", "Étonne-moi.", "C'est pour quoi ?", "Ton meilleur argument. Maintenant.", "Je te préviens, j'ai tout entendu.", "Encore un qui veut rentrer.", "Approche. Et sois original.", "Change de disque.", "Tu te répètes, là.", "Copier-coller, ça marche pas avec moi.", "Trouve autre chose.", "C'est léger, ça.", "Mon chien argumente mieux.", "On me l'a faite cent fois.", "J'ai bâillé, là.", "T'appelles ça un argument ?", "Ma grand-mère dit pareil.", "C'est pas avec ça que tu vas rentrer.", "Et la vérité, c'est quoi ?", "Tu lis un papier ou quoi ?", "Je te crois à moitié. La petite moitié.", "Ça m'a fait ni chaud ni froid.", "Hier, j'ai entendu mieux.", "Intéressant. Non, je rigole.", "Développe un peu.", "C'est mignon. Mais c'est pas assez.", "T'as révisé avant de venir ?", "Regarde-moi dans les lunettes et répète.", "J'écoute, mais d'une oreille.", "Le mur derrière moi est plus convaincant.", "Tu chauffes. Mais doucement.", "Là, tu refroidis.", "Je donne deux sur dix.", "Il manque un petit quelque chose.", "Il manque un peu de cœur, là.", "Même la porte est pas convaincue.", "C'est tout ce que t'as préparé ?", "Alors ? J'attends.", "Le temps passe.", "La file s'impatiente derrière toi.", "T'as perdu ta langue ?", "Je vieillis, là.", "Écris-moi un vrai argument.", "Plus que quelques secondes.", "Le silence, c'est un non.", "Je compte jusqu'à trois.", "Réveille-toi, c'est ton tour !", "Un peu de courage.", "Mes pieds me font mal. Accélère.", "J'ai une porte à garder, moi.", "Tu réfléchis ou tu dors ?", "Poli, mais pas suffisant.", "Bonsoir. Et au revoir ?", "Tout le monde a son anniversaire ce soir.", "Montre-moi le gâteau d'abord.", "J'ai déjà mangé.", "Sans sauce, ça compte pas.", "Tout le monde dit qu'il danse bien.", "Danse d'abord, on verra après.", "Les compliments, ça marche pas ce soir.", "Je sais que je suis beau. Et alors ?", "Je ris jamais pendant le service.", "Très drôle. Mais c'est non.", "T'abonner, c'est bien. Me convaincre, c'est mieux.", "Partage encore, on verra.", "Tes amis, je les ai refusés aussi.", "Viens seul, déjà.", "Ma patience, elle s'achète pas.", "Même un million, je dis non.", "Continue comme ça et tu dors dehors.", "Tu viens de perdre des points.", "Bienvenue au coin VIP !", "Toi, tu passes devant !"];
 const clips=new Map();let vbus=null,vsrc=null,mouth=0,vlast='';
 async function clip(i){if(clips.has(i))return clips.get(i);const q=fetch('voix/'+i+'.mp3').then(x=>{if(!x.ok)throw Error(x.status);return x.arrayBuffer()}).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko)));clips.set(i,q);q.catch(()=>clips.delete(i));return q}
 async function voices(){for(let i=0;i<LINES.length;i++)try{await clip(i)}catch{return}}
@@ -302,11 +302,11 @@ async function speak(s,force){
 
 /* File d'attente */
 const look=()=>({skin:pick(SKIN),hair:pick(HAIR),top:pick(TOP),leg:pick(LEG),style:Math.floor(rnd(0,4)),beat:rnd(0,6)});
-function join(id,name,msg=''){
+function join(id,name,msg='',force=false){
   if(bans.has(id)||cur?.id===id||line.some(p=>p.id===id)||inside.some(p=>p.id===id))return false;
-  if(line.length>=40){say(T().line);return false}
+  if(line.length>=40&&!force&&!prio.has(id)){say(T().line);return false}
   if(Filter(name,extra()))name='Invité '+(++alias);
-  line.push({id,name:String(name).trim().slice(0,30)||'Invité '+(++alias),msg,...look()});
+  line.push({id,name:String(name).trim().slice(0,30)||'Invité '+(++alias),msg,...look()});if(prio.delete(id))front(line.at(-1));
   say(T().join(name));tone(660,.12,.07,'triangle',990);
   lists();return true;
 }
@@ -316,21 +316,21 @@ function ban(id,name){const on=cur?.id===id||line.some(p=>p.id===id)||inside.som
 /* Seuls de vrais spectateurs passent devant le vigile. File vide : le jeu attend */
 function nextGuest(){
   cur=line.shift()||null;if(!cur){phase='wait';plea=bubble=talk='';verdict=null;lists();return}
-  score=Math.round(rnd(3,9)),talkT=0;vlast='';said=new Set();plea='';verdict=null;bubble='';talk=fresh(T().first);phase='arrive';t=.7;lists();
+  score=Math.round(rnd(17,27)),talkT=0;vlast='';said=new Set();plea='';verdict=null;bubble='';talk=fresh(T().first);phase='arrive';t=.7;lists();
 }
 const plain=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[’'`-]/g,' ').replace(/\s+/g,' ').trim();
-/* Vigile dur : la barre montre la vraie chance de rentrer, environ 1 sur 10 en moyenne, 35 % au mieux */
-const HARD=.27,ANSWER=4;let talkT=0,since=0;
+/* La barre montre la vraie chance de rentrer : environ 4 sur 10 en moyenne, 75 % au mieux */
+const HARD=.8,ANSWER=4;let talkT=0,since=0;
 /* Un argument : chaque idée rapporte des points une fois, répéter n'aide pas */
 function argue(msg){
   if(!cur||phase==='verdict'||phase==='full')return;
   const s=plain(msg);if(!s)return;
   if(cfg.bub)plea=[...msg.trim()].slice(0,70).join('');pleaT=clock;tone(520,.06,.05,'triangle',640);
-  if(said.has(s)){talk=fresh(T().again);score=Math.max(1,score-2);if(!boss)speak(talk,true);return}said.add(s);
+  if(said.has(s)){talk=fresh(T().again);score=Math.max(5,score-5);if(!boss)speak(talk,true);return}said.add(s);
   const hits=IDEAS.filter(([re],i)=>re.test(s)&&!said.has('#'+i)&&said.add('#'+i));
   if(hits.length){for(const x of hits)score+=x[1]*HARD+rnd(-1,1);talk=fresh(hits.sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]))[0][2][cfg.lang])}
-  else{score+=(rnd(0,9)+Math.min(8,s.length/8))*HARD;talk=fresh(T().any)}
-  score=clamp(Math.round(score),1,35);talkT=clock;
+  else{score+=((said.size<2?rnd(10,18):rnd(0,9))+Math.min(8,s.length/8))*HARD;talk=fresh(T().any)}
+  score=clamp(Math.round(score),5,75);talkT=clock;
   /* Il répond tout de suite, même s'il parlait déjà, puis décide ANSWER secondes après le dernier message */
   if(!boss){speak(talk,true);if(phase==='plead')t=Math.min(ANSWER,Math.max(.5,cfg.vote-(clock-since)))}
   if(boss)talk=boss.name+' ?';
@@ -339,7 +339,22 @@ function decide(force){
   verdict=force??Math.random()<score/100;bubble=fresh(verdict?T().ok:T().ko);speak(bubble,true);phase='verdict';t=2.8;
   if(verdict){[523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*100));crowd(1.8,.5)}else{tone(200,.35,.12,'square',140);setTimeout(()=>tone(150,.5,.12,'square',95),260)}
 }
-function seat(p){const used=new Set(inside.map(q=>q.slot));p.slot=[...Array(FULL).keys()].filter(i=>!used.has(i)).sort(()=>Math.random()-.5)[0]??0;p.pop=1;p.age=0;inside.push(p)}
+/* Places 0 à 5 : le coin VIP. Les autres : la piste. Un VIP sans place au coin va sur la piste, et reste 2 minutes aussi */
+const packed=()=>inside.filter(p=>p.slot>=VIPS).length>=FULL-VIPS,stayOf=p=>p.vp?VSTAY:STAY;
+function seat(p,vp=false){
+  inside=inside.filter(q=>q!==p);p.vp=vp;const free=(a,b)=>{const used=new Set(inside.map(q=>q.slot));return[...Array(b-a).keys()].map(i=>i+a).filter(i=>!used.has(i))};
+  let f=vp?free(0,VIPS).slice(0,1):[];if(!f.length)f=free(VIPS,FULL).sort(()=>Math.random()-.5);
+  if(!f.length){const o=inside.find(q=>!q.vp)||inside[0];inside=inside.filter(q=>q!==o);f=[o.slot]}
+  p.slot=f[0];p.pop=1;p.age=0;inside.push(p)
+}
+/* 5 pièces : devant la file, derrière ceux qui ont déjà payé pour ça. Déjà à la porte ou dans le club : ce sera pour le prochain tour */
+const prio=new Set();
+function front(p){p.pri=true;line=line.filter(q=>q!==p);line.splice(line.findLastIndex(q=>q.pri)+1,0,p);lists()}
+function skip(id,name){
+  let p=line.find(q=>q.id===id);if(cur?.id===id||p?.pri||inside.some(q=>q.id===id)){prio.add(id);return say(T().front(short(name)),6)}
+  if(!p){const m=lastMsg.get(id);join(id,name,m&&clock-m.t<45?m.s:'',true);p=line.find(q=>q.id===id)}if(!p)return;if(!p.pri)front(p);
+  tone(660,.2,.1,'triangle',1320);const w=shows.find(s=>s.a==='skip'&&s.k===undefined);if(w)w.names.push(name);else shows.push({a:'skip',id,name,names:[name]});
+}
 
 /* Cadeaux */
 function gift(id,name,coins,label){
@@ -348,19 +363,19 @@ function gift(id,name,coins,label){
   lists();
   if(i<0)return; // petit cadeau : compté dans le classement, sans animation ni musique
   const text=label||coins+(cfg.lang==='fr'?' pièces':' coins');
-  const a=ACT[i];if(a==='love'){const w=shows.find(s=>s.a==='love'&&s.id===id&&s.k===undefined);if(w){w.label=text;return}}
+  const a=ACT[i];if(a==='skip')return skip(id,name);if(a==='love'){const w=shows.find(s=>s.a==='love'&&s.id===id&&s.k===undefined);if(w){w.label=text;return}}
   if(a==='both'){shows.push({a:'name',id,name,c:coins},{a:'boss',id,name,c:coins})}else shows.push({a,id,name,label:text,c:coins});
 }
 function saveDon(){save('don',{t:Date.now(),d:[...don].filter(([i])=>!i.startsWith('demo:')).sort((a,b)=>b[1].n-a[1].n).slice(0,30)})}
 /* Chaque animation passe à son tour. d = durée */
-const LAST={enter:3,love:LOVE_T,fan:LOVE_T,mega:12,kick:4,clear:5.5,name:5,boss:4.5};
+const LAST={skip:2.2,enter:3,love:LOVE_T,fan:LOVE_T,mega:12,kick:4,clear:5.5,name:5,boss:4.5};
 function begins(s){
-  if(s.a==='kick'&&!inside.some(p=>p.id!==s.id))s.a='enter'; // personne à virer : le donateur rentre
-  s.d=LAST[s.a];s.k=0;if(cfg.lang==='fr')speak({enter:'Laissez passer !',love:'Allô doudou ?',mega:'Écoutez bien !',kick:'Dehors !',clear:'Tout le monde dehors !',name:'Le club change de nom !',boss:'C\'est toi le vigile !'}[s.a],true);s.txt=T().b[s.a](s.names?.length>1?s.names.slice(0,2).map(n=>short(n,10)).join(', ')+(s.names.length>2?' +'+(s.names.length-2):''):short(s.name),'');
+  if(s.a==='kick'&&!inside.some(p=>p.id!==s.id&&!p.vp))s.a='enter'; // personne à virer : le donateur rentre au coin VIP
+  s.d=LAST[s.a];s.k=0;if(cfg.lang==='fr')speak({skip:'Toi, tu passes devant !',enter:'Bienvenue au coin VIP !',love:'Allô doudou ?',mega:'Écoutez bien !',kick:'Dehors !',clear:'Tout le monde dehors !',name:'Le club change de nom !',boss:'C\'est toi le vigile !'}[s.a],true);s.txt=T().b[s.a](s.names?.length>1?s.names.slice(0,2).map(n=>short(n,10)).join(', ')+(s.names.length>2?' +'+(s.names.length-2):''):short(s.name),'');
   if(s.a==='enter'){
     let p=cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id);
     if(!p)p={id:s.id,name:s.name,...look()};
-    if(!inside.includes(p)){line=line.filter(q=>q!==p);if(p===cur){cur=null;seat(p);nextGuest()}else{if(inside.length>=FULL)inside.splice(0,1);seat(p)}regular(p)}
+    const was=inside.includes(p);line=line.filter(q=>q!==p);seat(p,true);if(p===cur){cur=null;nextGuest()}if(!was)regular(p);
     p.vip=true;s.p=p;p.pop=2;p.age=0;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,.12,'triangle'),i*90));crowd(1.5,.5);lists();
   }
   if(s.a==='love'){s.p={...(cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id)||look())};if(!loveFile)for(let j=0;j<2;j++)for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?950:760,.07,.09,'sine'),j*900+i*70);startLove()}
@@ -369,10 +384,10 @@ function begins(s){
   if(s.a!=='love'&&s.a!=='fan'&&s.c>=LOVE_MIN&&love<4)startLove();
   if(s.a==='mega'){const m=lastMsg.get(s.id);if(m&&clock-m.t<45){s.msg=m.s;s.d=8}else if(s.id.startsWith('hand:')){s.msg=T().hello(s.name);s.d=7}tone(300,.5,.1,'sawtooth',900)}
   if(s.a==='kick'){
-    const c=inside.filter(p=>p.id!==s.id);
+    const c=inside.filter(p=>p.id!==s.id&&!p.vp); // les VIP sont protégés
     const m=plain(lastMsg.get(s.id)?.s||'');s.p=c.find(p=>m.includes(plain(p.name)))||pick(c);s.txt=T().b.kick(short(s.name),short(s.p.name));inside=inside.filter(p=>p!==s.p);tone(900,.9,.1,'sine',120);thump(.6)
   }
-  if(s.a==='clear'){s.out=inside.map(p=>({...p}));inside=[];for(let i=0;i<6;i++)setTimeout(()=>{if(cfg.snd&&ac)hiss(sfx,ac.currentTime,.5,.5,'bandpass',1400,.6,true)},i*650)}
+  if(s.a==='clear'){s.out=inside.filter(p=>!p.vp).map(p=>({...p}));inside=inside.filter(p=>p.vp);for(let i=0;i<6;i++)setTimeout(()=>{if(cfg.snd&&ac)hiss(sfx,ac.currentTime,.5,.5,'bandpass',1400,.6,true)},i*650)}
   if(s.a==='name'){club={name:s.name,t:600};crowd(2.6,.8);[392,523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.35,.12,'triangle'),i*130));confetti(90)}
   if(s.a==='boss'){boss={id:s.id,name:s.name,t:75};tone(110,.7,.2,'sawtooth',220);crowd(1.5,.5)}
 }
@@ -391,15 +406,15 @@ function timers(dt){
 function settle(){
   if(verdict){seat(cur);regular(cur)}
   cur=null;
-  if(inside.length>=FULL){phase='full';t=8;speak(cfg.lang==='fr'?'C\'est complet !':T().full,true);crowd(2.8,.9);lists();confetti(110)}else nextGuest();
+  if(packed()){phase='full';t=8;speak(cfg.lang==='fr'?'C\'est complet !':T().full,true);crowd(2.8,.9);lists();confetti(110)}else nextGuest();
 }
-function newNight(){night++;inside=[];nextGuest()}
+function newNight(){night++;inside=inside.filter(p=>p.vp);nextGuest()}
 function step(dt){
   clock+=dt;if(shows[0]?.a!=='love')t-=dt;if(feedT>0&&(feedT-=dt)<=0)$('feed').textContent='';
   fx=fx.filter(f=>(f.l-=dt)>0);for(const f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt}
   for(const p of inside)p.pop=Math.max(0,(p.pop||0)-dt*2);
-  /* Chacun reste STAY secondes dans le club puis disparaît. Le temps s'arrête pendant Allô doudou, qui cache la piste */
-  if(shows[0]?.a!=='love'){for(const p of inside)p.age=(p.age||0)+dt;if(inside.some(p=>p.age>=STAY)){inside=inside.filter(p=>p.age<STAY);tone(700,.18,.05,'triangle',300)}}
+  /* Chacun reste STAY secondes dans le club (VSTAY au coin VIP) puis disparaît. Le temps s'arrête pendant Allô doudou, qui cache la piste */
+  if(shows[0]?.a!=='love'){for(const p of inside)p.age=(p.age||0)+dt;if(inside.some(p=>p.age>=stayOf(p))){inside=inside.filter(p=>p.age<stayOf(p));tone(700,.18,.05,'triangle',300)}}
   timers(dt);if(phase==='plead'){if(!talkT)talkT=clock;if(!boss&&t>2&&clock-talkT>5.5){talk=fresh(T().nudge);talkT=clock}speak(talk)}if(phase==='wait'){if(line.length)nextGuest();return}if(t>0)return;
   if(phase==='arrive'){phase='plead';t=cfg.vote;since=clock;if(cur.msg)argue(cur.msg)}
   else if(phase==='plead'){if(boss&&!boss.w){boss.w=1;t=8;talk=boss.name+' ?';return}phase='think';t=.5;for(let i=0;i<4;i++)setTimeout(()=>thump(.12+i*.02),i*130)}
@@ -488,7 +503,7 @@ function rose(x,y,s,a){g.save();g.translate(x,y);g.rotate(Math.sin(a)*.5);limb(0
 function banner(a,b,y,c='#ffd24a'){text(a,W/2,y,44,c,'#2a0c16',W-30);if(b)text(b,W/2,y+36,23)}
 function show1(s){
   if(!s||s.k===undefined)return;const k=s.k,inn=ease(clamp(k/.4,0,1)),out=ease(clamp((s.d-k)/.4,0,1)),v=Math.min(inn,out),y=F*.34;
-  if(s.a==='enter'||s.a==='boss'||s.a==='name'||s.a==='fan'){
+  if(s.a==='skip'||s.a==='enter'||s.a==='boss'||s.a==='name'||s.a==='fan'){
     g.save();g.translate(W/2,y);g.scale(.6+v*.4,.6+v*.4);g.globalAlpha=v;g.translate(-W/2,-y);banner(s.txt[0],s.txt[1],y);g.restore();
     if(s.a==='name'){g.strokeStyle='#ffd24a';for(let i=0;i<3;i++){const q=(k*.7+i/3)%1;g.globalAlpha=(1-q)*v;g.lineWidth=6;g.strokeRect(-4+W*.03*(1-q),F-q*14,W+8-W*.06*(1-q),H*.075+q*28)}g.globalAlpha=1}
     if(s.a==='boss'){const x=W*.57,z=U*.9,yy=G-U*3.35-(1-inn)*160;g.globalAlpha=v;g.fillStyle='#ffd24a';g.strokeStyle='#8a5320';g.lineWidth=3;g.beginPath();g.moveTo(x-z*.5,yy);g.lineTo(x-z*.58,yy-z*.6);g.lineTo(x-z*.25,yy-z*.3);g.lineTo(x,yy-z*.75);g.lineTo(x+z*.25,yy-z*.3);g.lineTo(x+z*.58,yy-z*.6);g.lineTo(x+z*.5,yy);g.closePath();g.fill();g.stroke();g.globalAlpha=1}
@@ -527,6 +542,7 @@ function show1(s){
     g.globalAlpha=v;banner(s.txt[0],s.txt[1],F*.3,'#ff8a7a');g.globalAlpha=1;
   }
 }
+const left=p=>{const s=Math.max(0,Math.ceil(VSTAY-(p.age||0)));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function draw(){
   if(!bg||!W)return;g.drawImage(bg,0,0,W,H);const bpm=own.length?120:SONGS[song%4].bpm,bt=still?0:clock*bpm/60*Math.PI;
   // projecteurs, boule, DJ
@@ -535,9 +551,10 @@ function draw(){
   const fy=F*.45,dz=F*.085;who(W/2,fy+dz*.5,dz,{skin:SKIN[1],hair:HAIR[2],top:'#f3ead7',leg:LEG[3],style:1},{arms:[.5,2.1+Math.sin(bt)*.4]});box(g,W/2-W*.15,fy-F*.1,W*.3,F*.12,5,'#1d0a10');for(const s of [-1,1]){disc(W/2+s*W*.075,fy-F*.04,F*.035,'#e9ae4f');disc(W/2+s*W*.075,fy-F*.04,F*.012,'#1d0a10')}
   const r=F*.065,bx=W*.5,by=F*.09;g.strokeStyle='#e9ae4f';g.lineWidth=2;g.beginPath();g.moveTo(bx,0);g.lineTo(bx,by);g.stroke();disc(bx,by,r,'#cfd6d8');g.save();g.beginPath();g.arc(bx,by,r,0,TAU);g.clip();for(let y=-3;y<=3;y++)for(let x=-4;x<=4;x++){g.fillStyle=(x*7+y*3+Math.floor(still?0:clock*3)+60)%4?'#00000020':'#ffffffd0';g.fillRect(bx+x*r*.28,by+y*r*.28,r*.25,r*.25)}g.restore();
   const D=inside.map(p=>{const row=p.slot%3,c=Math.floor(p.slot/3);return{p,x:W*(.1+c*.16)+(row-1)*W*.022,y:F*(.64+row*.155)}}).sort((a,b)=>a.y-b.y);
+  g.fillStyle='#3a1a6bd0';g.beginPath();g.roundRect(-10,F*.5,W*.345+10,F*.5+10,12);g.fill();g.strokeStyle='#ffd24a';g.lineWidth=3;g.stroke();text(T().vip,W*.17,F*.535,17,'#ffd24a','#2a0c16',W*.3);
   if(love>0){g.fillStyle='#ff6f9a30';g.fillRect(0,0,W,F)}
-  for(const {p,x,y} of D){const z=F*.078*(1+p.pop*.3)*clamp((STAY-(p.age||0))/.6,.01,1),b=Math.sin(bt+p.beat*.2);who(x,y-Math.abs(b)*z*.25,z,p,{arms:[1.6+b*.9,1.6-b*.9],tilt:b*.07,face:b>0?1:-1})}
-  for(const {p,x,y} of D)text(short(p.name,9),x,y+5,13,'#fff3dc','#2a0c16',W*.17);
+  for(const {p,x,y} of D){const z=F*.078*(1+p.pop*.3)*clamp((stayOf(p)-(p.age||0))/.6,.01,1),b=Math.sin(bt+p.beat*.2);who(x,y-Math.abs(b)*z*.25,z,p,{arms:[1.6+b*.9,1.6-b*.9],tilt:b*.07,face:b>0?1:-1})}
+  for(const {p,x,y} of D)text(short(p.name,9)+(p.vp?' '+left(p):''),x,y+5,13,p.vp?'#ffd24a':'#fff3dc','#2a0c16',W*.16);
   if(love>0&&!still)for(let i=0;i<14;i++){const q=(clock*.16+i*.37)%1;heart(W*((i*.173)%1)+Math.sin(clock*2+i)*9,F*(1.05-q*1.15),5+i%4*3,'#ff8fb0',1-q*.7)}
   const S0=shows[0];if(S0?.p&&S0.a==='enter'){const e=D.find(d=>d.p===S0.p);if(e){g.fillStyle='#ffe9a860';g.beginPath();g.moveTo(e.x-8,0);g.lineTo(e.x+8,0);g.lineTo(e.x+42,e.y+6);g.lineTo(e.x-42,e.y+6);g.fill();who(e.x,e.y,F*.09,e.p,{arms:2.7,face:1})}}
   g.restore();
@@ -558,11 +575,11 @@ function draw(){
   }
   rope(W*.47,W*.72,gy+U*.55,U*.75,phase==='verdict'&&verdict);
   if(cur&&phase!=='arrive'&&(phase!=='verdict'||q<.45))text(short(cur.name),wait,gy+U*.54,22,cur.vip?'#ffd24a':'#fff3dc','#2a0c16',W*.42);
-  line.slice(0,3).forEach((p,i)=>text((i+1)+' '+short(p.name,9),Math.max(44,W*.17-i*U*.95),gy+U*(.5+i*.34),14,'#fff3dc','#2a0c16',W*.24));
+  line.slice(0,3).forEach((p,i)=>text((i+1)+' '+short(p.name,9),Math.max(44,W*.17-i*U*.95),gy+U*(.5+i*.34),14,p.pri?'#ffd24a':'#fff3dc','#2a0c16',W*.24));
   const headB=G-U*3.3,headG=gy-U*2.85;
   if(boss)text(short(boss.name),bxx,G+U*.02,19,'#ffcf5c','#2a0c16',W*.34);
   if(phase==='plead'||phase==='think'){
-    const bw=W*.38,bx=wait-bw/2+W*.03,by=gy+U*.86;box(g,bx,by,bw,20,10,'#2a0c16');box(g,bx+3,by+3,Math.max(14,(bw-6)*score/100),14,7,score>20?'#2aa77d':score>9?'#e9a63a':'#d3402f');text(T().conv+' '+score+' %',bx+bw/2,by+10.5,14,'#fff','#2a0c16');
+    const bw=W*.38,bx=wait-bw/2+W*.03,by=gy+U*.86;box(g,bx,by,bw,20,10,'#2a0c16');box(g,bx+3,by+3,Math.max(14,(bw-6)*score/100),14,7,score>42?'#2aa77d':score>26?'#e9a63a':'#d3402f');text(T().conv+' '+score+' %',bx+bw/2,by+10.5,14,'#fff','#2a0c16');
     const mx=cfg.vote;if(phase==='plead'&&!boss){box(g,bx,by+23,Math.max(8,bw*clamp(t/mx,0,1)),5,2,'#ffd24a')}
     if(plea)bubbleAt(plea,W*.25,headG,W*.46,'#2a0c16','#ffe7b0',.12);else if(phase==='plead'&&!cur.msg)bubbleAt('…',W*.25,headG,W*.3,'#2a0c16','#ffe7b0',.12);
     bubbleAt(phase==='think'?'Hmm…':talk,W*.74,headB,W*.48,'#2a0c16','#fff8ea',-.32);
@@ -575,7 +592,7 @@ function draw(){
   const c=T().inn+' '+inside.length+'/'+FULL;if($('count').textContent!==c){$('count').textContent=c;$('cta').textContent=T().cta(inside.length)+(cfg.fol?' ('+T().ctaF+')':'')}
 }
 /* Vue 3D, avec ?3d dans l'adresse : même jeu, autre dessin */
-const D3=window.Velours3D?.({g,text,bubbleAt,heart,rose,box,short,T,show1,state:()=>({W,H,clock,phase,t,verdict,cur,line,inside,love,boss,club,shows,fx,score,plea,talk,bubble,mouth,FULL,fol:cfg.fol,vote:cfg.vote,STAY,bpm:own.length?120:SONGS[song%4].bpm})});
+const D3=window.Velours3D?.({g,text,bubbleAt,heart,rose,box,short,T,show1,state:()=>({W,H,clock,phase,t,verdict,cur,line,inside,love,boss,club,shows,fx,score,plea,talk,bubble,mouth,FULL,fol:cfg.fol,vote:cfg.vote,stayOf,left,bpm:own.length?120:SONGS[song%4].bpm})});
 if(D3){FONT='Lilita';$('set').prepend($('hand'));{const q=document.createElement('button');q.id='x3';q.textContent='Fermer';q.onclick=()=>$('set').close();$('set').prepend(q)}}
 const ro=new ResizeObserver(()=>{if(D3){const m=cv.parentElement,z=m.getBoundingClientRect().width/m.clientWidth*Math.min(devicePixelRatio||1,2);if(!z)return;W=m.clientWidth;H=m.clientHeight;cv.width=W*z;cv.height=H*z;g.setTransform(z,0,0,z,0,0);F=H*.42;G=H*.82;U=W*.1;return}const d=Math.min(devicePixelRatio||1,2),r=cv.parentElement.getBoundingClientRect();if(!r.width||!r.height)return;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);F=H*.41;G=H*.82;U=Math.min(W*.1,H*.078);DX=W*.84;paint();draw()});ro.observe(cv.parentElement);
 document.fonts?.load('400 30px Limelight').then(()=>{if(W)paint()}).catch(()=>{});
@@ -589,7 +606,7 @@ function lists(){
   const all=[...(cur?[cur]:[]),...line];$('none').hidden=all.length>0;$('list').replaceChildren(...all.map(p=>{const li=row(p.name,'Retirer',()=>leave(p.id)),b=document.createElement('button');b.textContent='Exclure';b.onclick=()=>ban(p.id,p.name);li.append(b);return li}));
   $('noban').hidden=bans.size>0;$('bans').replaceChildren(...[...bans].map(([id,n])=>row(n,'Réautoriser',()=>{bans.delete(id);saveBans();lists()})));
 }
-function show(){for(const k of ['vote','vol'])$('o-'+k).textContent=cfg[k];$('fol').textContent='Abonnés seulement : '+(cfg.fol?'oui':'non');$('filt').textContent='Filtre des messages : '+(cfg.filt?'oui':'non');$('mus').textContent='Musique : '+(cfg.mus?'oui':'non');$('snd').textContent='Bruitages : '+(cfg.snd?'oui':'non');$('lang').textContent='Langue du jeu : '+(cfg.lang==='en'?'anglais':'français');document.documentElement.lang=cfg.lang;$('voix').textContent='Voix du vigile : '+(cfg.voix?'oui':'non');$('bub').textContent='Afficher les messages au vigile : '+(cfg.bub?'oui':'non');$('count').textContent='';GIFTS.forEach((c,i)=>{$('g'+i).lastChild.data=D3&&i===7?(cfg.lang==='fr'?'Club + vigile':'Club + boss'):T().g[i]});kept();levels();title();save('cfg2',cfg);lists()}
+function show(){for(const k of ['vote','vol'])$('o-'+k).textContent=cfg[k];$('fol').textContent='Abonnés seulement : '+(cfg.fol?'oui':'non');$('filt').textContent='Filtre des messages : '+(cfg.filt?'oui':'non');$('mus').textContent='Musique : '+(cfg.mus?'oui':'non');$('snd').textContent='Bruitages : '+(cfg.snd?'oui':'non');$('lang').textContent='Langue du jeu : '+(cfg.lang==='en'?'anglais':'français');document.documentElement.lang=cfg.lang;$('voix').textContent='Voix du vigile : '+(cfg.voix?'oui':'non');$('bub').textContent='Afficher les messages au vigile : '+(cfg.bub?'oui':'non');$('count').textContent='';GIFTS.forEach((c,i)=>{$('g'+i).lastChild.data=(D3&&(cfg.lang==='fr'?{6:'Ton club',7:'Sois vigile',8:'Club + vigile'}:{6:'Your club',7:'Be the boss',8:'Club + boss'})[i])||T().g[i]});kept();levels();title();save('cfg2',cfg);lists()}
 for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{const k=b.dataset.k;cfg[k]=clamp(cfg[k]+ +b.dataset.d,...LIM[k]);show()};
 for(const k of ['fol','filt','mus','snd','bub','voix'])$(k).onclick=()=>{cfg[k]=!cfg[k];show()};
 $('lang').onclick=()=>{cfg.lang=cfg.lang==='en'?'fr':'en';show()};$('next').onclick=skip;
@@ -600,7 +617,7 @@ $('q1').onchange=e=>{const f=e.target.files[0];if(!f)return;wake();loveFile=f;ke
 $('hear').onclick=()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love'&&s.a!=='fan');endLove();return}if(loveFile&&!loveBuf&&slow){slow.muted=false}startLove()};
 $('wipe').onclick=()=>{own=[];loveFile=loveBuf=null;loveSt='';player?.pause();if(love>0)endLove();keep('own');keep('love');$('files').value=$('love').value='';song=0;beat=0;title();kept()};
 Promise.all(['own','love'].map(k=>idb('readonly',s=>s.get(k)))).then(([o,l])=>{if(o?.length&&!own.length)own=o;if(l&&!loveFile){loveFile=l.b?new File([l.b],l.n,{type:l.t}):l;readLove();if(!l.b)keep('love',l)}title();kept();sortLove()}).catch(()=>{}).finally(()=>wake());
-GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.createElement('b');b.id='g'+i;n.textContent=c;if(i===1)b.className='p';if(i>5)b.className='g';b.append(n,'');b.onclick=()=>{if(live){if(i===1&&!loveFile){$('q1').click();return}if(i===1&&!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Pour vous':'For you',label:''});return}const s=$('name').value.trim().replace(/^@/,'')||'Velours';if(i===1&&!loveFile){$('q1').click();return}gift('hand:'+s.toLowerCase(),s,c)};$('menu').append(b)});
+GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.createElement('b');b.id='g'+i;n.textContent=c;if(i===2)b.className='p';if(i>6)b.className='g';b.append(n,'');b.onclick=()=>{if(live){if(i===2&&!loveFile){$('q1').click();return}if(i===2&&!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Pour vous':'For you',label:''});return}const s=$('name').value.trim().replace(/^@/,'')||'Velours';if(i===2&&!loveFile){$('q1').click();return}gift('hand:'+s.toLowerCase(),s,c)};$('menu').append(b)});
 {const d=document.createElement('p');d.id='don';$('menu').append(d)}
 $('words').oninput=()=>{cfg.words=$('words').value;save('cfg2',cfg)};
 /* Remise à zéro : deux appuis, car les classements sont effacés */
