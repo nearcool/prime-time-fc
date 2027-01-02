@@ -222,8 +222,8 @@ let song=0,own=[],loveFile=null,player=null,slow=null,loveBuf=null,loveSrc=null,
 const LOVE_T=14; // durée du son et de l'animation, en secondes
 /* Les fichiers choisis restent sur le téléphone */
 const idb=(mode,fn)=>new Promise((ok,ko)=>{try{const q=indexedDB.open('velours',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=ko;q.onsuccess=()=>{const tx=q.result.transaction('f',mode),x=fn(tx.objectStore('f'));tx.oncomplete=()=>ok(x?.result);tx.onerror=ko}}catch(e){ko(e)}});
-const keep=(k,v)=>idb('readwrite',s=>v?s.put(v,k):s.delete(k)).catch(()=>{});
-function kept(){$('s1').hidden=!!loveFile;$('kept').textContent=[own.length?own.length+' morceau'+(own.length>1?'x':'')+' dans ta playlist.':'Playlist : la musique originale du jeu.',loveFile?'Son Allô doudou : '+loveFile.name+' ('+loveSt+').':'Son Allô doudou : aucun fichier choisi, le jeu met sa petite mélodie.'].join(' ')}
+const keep=async(k,v)=>{try{if(k==='love'&&v)v={n:v.name,t:v.type,b:await v.arrayBuffer()};await idb('readwrite',s=>v?s.put(v,k):s.delete(k));navigator.storage?.persist?.().catch(()=>{})}catch(e){console.warn('fichier non gardé',e);if(k==='love'&&v)say('Ton fichier marche, mais il ne sera pas gardé à la prochaine ouverture',8)}};
+function kept(){$('s1').hidden=!!loveFile&&!loveBad;$('s1').textContent=loveBad?'Ton fichier ne se lit plus : rechoisis le son Allô doudou':'🎵 Mettre le son Allô doudou';$('kept').textContent=[own.length?own.length+' morceau'+(own.length>1?'x':'')+' dans ta playlist.':'Playlist : la musique originale du jeu.',loveFile?'Son Allô doudou : '+loveFile.name+' ('+loveSt+').':'Son Allô doudou : aucun fichier choisi, le jeu met sa petite mélodie.'].join(' ')}
 /* Le son choisi (audio ou vidéo) est décodé d'avance ; sinon un lecteur classique, débloqué au premier toucher */
 /* Sort la piste AAC d'une vidéo MP4 ou MOV, pour les téléphones qui refusent de décoder la vidéo entière */
 function aacOf(buf){
@@ -242,18 +242,18 @@ function aacOf(buf){
   return new Blob(out).arrayBuffer();
 }
 const decode=d=>new Promise((ok,ko)=>{const q=ac.decodeAudioData(d,ok,ko);q?.catch?.(ko)});
-let loveSt='';const loveState=s=>{loveSt=s;kept()};
+let loveSt='',loveBad=false;const loveState=s=>{loveSt=s;kept()};
 async function readLove(){
-  loveBuf=null;if(!loveFile)return loveState('');if(!ac)return loveState('touche l\'écran pour le préparer');
+  loveBuf=null;loveBad=false;if(!loveFile)return loveState('');if(!ac)return loveState('touche l\'écran pour le préparer');
   const f=loveFile;loveState('préparation…');let b=null;
   try{const d=await f.arrayBuffer();try{b=await decode(d.slice(0))}catch{b=await decode(await aacOf(d))}}catch(e){console.warn('son du cadeau',e)}
-  if(f!==loveFile)return;if(b&&b.duration>.2){loveBuf=b;loveState('prêt');if(love>.5&&!loveSrc)loveGo()}else{prime(f);loveState('lecture difficile, essaie « Écouter » ou un autre fichier')}
+  if(f!==loveFile)return;loveBad=!(b&&b.duration>.2);if(!loveBad){loveBuf=b;loveState('prêt');if(love>.5&&!loveSrc)loveGo()}else{prime(f);loveState('lecture difficile, essaie « Écouter » ou un autre fichier')}
 }
 function prime(f){if(!slow){slow=new Audio();slow.preload='auto';ac.createMediaElementSource(slow).connect(lbus)}URL.revokeObjectURL(slow.src);slow.src=URL.createObjectURL(f);slow.load();primed=false}
 function unlock(){if(slow&&!primed&&!(love>0)){primed=true;slow.muted=true;slow.play().then(()=>{if(!(love>0))slow.pause();slow.muted=false;slow.currentTime=0}).catch(()=>{primed=false;slow.muted=false})}}
 function loveGo(){loveSrc=ac.createBufferSource();loveSrc.buffer=loveBuf;loveSrc.connect(lbus);loveSrc.start(0,0,Math.max(.1,love))}
 function startLove(){
-  love=LOVE_T;beat=0;nextAt=0;title();if(!ac)return;
+  try{loveSrc?.stop()}catch{}loveSrc=null;love=LOVE_T;beat=0;nextAt=0;title();if(!ac)return;
   const n=ac.currentTime;lbus.gain.cancelScheduledValues(n);lbus.gain.setValueAtTime(.9,n);lbus.gain.setValueAtTime(.9,n+LOVE_T-.7);lbus.gain.linearRampToValueAtTime(0,n+LOVE_T);
   if(loveBuf)loveGo();
   else if(loveFile&&slow){slow.muted=false;slow.currentTime=0;slow.play().catch(()=>{})}
@@ -366,6 +366,8 @@ function begins(s){
   }
   if(s.a==='love'){s.p={...(cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id)||look())};if(!loveFile)for(let j=0;j<2;j++)for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?950:760,.07,.09,'sine'),j*900+i*70);startLove()}
   if(s.a==='fan'){const q=cur?.id===s.id?cur:line.find(q=>q.id===s.id)||inside.find(q=>q.id===s.id)||look();s.p={...q,id:s.id,name:s.name,vip:true};startLove();confetti(50)}
+  /* Tous les autres cadeaux lancent aussi la musique, sans la couper si elle joue déjà */
+  if(s.a!=='love'&&s.a!=='fan'&&love<4)startLove();
   if(s.a==='mega'){const m=lastMsg.get(s.id);if(m&&clock-m.t<45){s.msg=m.s;s.d=8}else if(s.id.startsWith('hand:')){s.msg=T().hello(s.name);s.d=7}tone(300,.5,.1,'sawtooth',900)}
   if(s.a==='kick'){
     const c=inside.filter(p=>p.id!==s.id);
@@ -598,7 +600,7 @@ $('s1').onclick=()=>$('q1').click();
 $('q1').onchange=e=>{const f=e.target.files[0];if(!f)return;wake();loveFile=f;keep('love',f);kept();readLove();e.target.value='';if(!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Ça marche !':'It works!',label:''})};
 $('hear').onclick=()=>{wake();if(love>0){shows=shows.filter(s=>s.a!=='love'&&s.a!=='fan');endLove();return}if(loveFile&&!loveBuf&&slow){slow.muted=false}startLove()};
 $('wipe').onclick=()=>{own=[];loveFile=loveBuf=null;loveSt='';player?.pause();if(love>0)endLove();keep('own');keep('love');$('files').value=$('love').value='';song=0;beat=0;title();kept()};
-Promise.all(['own','love'].map(k=>idb('readonly',s=>s.get(k)))).then(([o,l])=>{if(o?.length&&!own.length)own=o;if(l&&!loveFile){loveFile=l;readLove()}title();kept();sortLove()}).catch(()=>{});
+Promise.all(['own','love'].map(k=>idb('readonly',s=>s.get(k)))).then(([o,l])=>{if(o?.length&&!own.length)own=o;if(l&&!loveFile){loveFile=l.b?new File([l.b],l.n,{type:l.t}):l;readLove();if(!l.b)keep('love',l)}title();kept();sortLove()}).catch(()=>{}).finally(()=>wake());
 GIFTS.forEach((c,i)=>{const b=document.createElement('button'),n=document.createElement('b');b.id='g'+i;n.textContent=c;if(i===0)b.className='p';if(i>5)b.className='g';b.append(n,'');b.onclick=()=>{if(live){if(i===0&&!loveFile){$('q1').click();return}if(i===0&&!shows.some(s=>s.a==='love'))shows.push({a:'love',id:'hand:',name:cfg.lang==='fr'?'Pour vous':'For you',label:''});return}const s=$('name').value.trim().replace(/^@/,'')||'Velours';if(i===0&&!loveFile){$('q1').click();return}gift('hand:'+s.toLowerCase(),s,c)};$('menu').append(b)});
 {const d=document.createElement('p');d.id='don';$('menu').append(d)}
 $('words').oninput=()=>{cfg.words=$('words').value;save('cfg2',cfg)};
@@ -611,7 +613,7 @@ for(const [b,v] of [['yes',true],['no',false]])$(b).onclick=()=>{if(cur&&(phase=
 const newFans=new Set();let lock=null;async function awake(){try{if(!lock||lock.released)lock=await navigator.wakeLock.request('screen')}catch{}}
 const wake=()=>{try{const first=!ac;audio();if(first){lbus=ac.createGain();lbus.connect(ac.destination);voices();readLove();play()}unlock()}catch(x){console.warn(x)}awake()};
 /* Le navigateur bloque le son tant qu'on n'a pas touché la page : le dire en grand */
-{const q=document.createElement('button');q.id='mute';q.lang='fr';q.textContent='🔇 Clique ici pour activer le son';q.onclick=()=>wake();document.body.append(q);setInterval(()=>{q.hidden=ac?.state==='running'},400)}
+{const q=document.createElement('button');q.id='mute';q.lang='fr';q.textContent='🔇 Clique ici pour activer le son';q.onclick=()=>wake();document.body.append(q);setInterval(()=>{const on=ac?.state==='running';q.hidden=on;if(ac&&!on&&navigator.userActivation?.hasBeenActive)ac.resume().catch(()=>{})},400)}
 for(const e of ['pointerdown','touchend','click'])addEventListener(e,wake,{passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 
 /* Chat TikTok, par Euler Stream */
