@@ -59,6 +59,7 @@ const lb=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*2.6,9,-1);sta
 const skinMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,side:THREE.DoubleSide}),sph=(r,a=24,b=16)=>new THREE.SphereGeometry(r,a,b),cap=(r,l)=>new THREE.CapsuleGeometry(r,l,5,14),HY=.64;
 function piece(geo,c,x=0,y=0,z=0,sx=1,sy=sx,sz=sx,rx=0,rz=0,ry=0){let q=geo.index?geo.toNonIndexed():geo;q=q.clone();q.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz)));const k=new THREE.Color(c),n=q.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)k.toArray(a,i*3);q.setAttribute('color',new THREE.BufferAttribute(a,3));q.deleteAttribute('uv');return q}
 const join=L=>mergeGeometries(L);
+const mouthGeo=new THREE.SphereGeometry(.07,14,10),mouthMat=flat('#6b2a2a'),crownGeo=new THREE.CylinderGeometry(.42,.36,.3,10,1,true),crownMat=mat('#ffcf33',{side:THREE.DoubleSide,metalness:.3,roughness:.35});
 function person(p){
   const P=new THREE.Group(),geos=[],add=(L,to)=>{const q=join(L);geos.push(q);const m=new THREE.Mesh(q,skinMat);m.castShadow=true;to.add(m);return m},boss=p.boss,eye='#15121c';
   const hip=new THREE.Group();hip.position.y=HY;P.add(hip);const up=new THREE.Group();hip.add(up);
@@ -74,8 +75,8 @@ function person(p){
   if(p.style===0)H.push(piece(sph(.25),p.hair,0,.78,-.04));
   if(p.style===3)H.push(piece(sph(.5),p.hair,0,-.34,-.24,1.16,.95,.84));
   add(H,head);
-  const mouth=new THREE.Mesh(sph(.07,14,10),flat('#6b2a2a'));mouth.position.set(0,-.3,.545);mouth.scale.set(1.1,.45,.4);head.add(mouth);
-  const crown=mesh(new THREE.CylinderGeometry(.42,.36,.3,10,1,true),mat('#ffcf33',{side:THREE.DoubleSide,metalness:.3,roughness:.35}),head,0,.72,0);crown.visible=false;
+  const mouth=new THREE.Mesh(mouthGeo,mouthMat);mouth.position.set(0,-.3,.545);mouth.scale.set(1.1,.45,.4);head.add(mouth);
+  const crown=mesh(crownGeo,crownMat,head,0,.72,0);crown.visible=false;
   const L=[],A=[];for(const s of[-1,1]){const leg=new THREE.Group();leg.position.set(s*.2,.02,0);hip.add(leg);add([piece(cap(.145,.34),p.leg,0,-.26,0),piece(sph(.165),boss?'#f4f4f4':'#f5e9d2',0,-.54,.06,1,.72,1.35)],leg);L.push(leg);
     const arm=new THREE.Group();arm.position.set(s*(boss?.38:.33),.56,0);up.add(arm);add([piece(cap(.135,.2),p.top,0,-.14,0),piece(sph(.13),p.skin,0,-.4,0)],arm);A.push(arm)}
   return{P,hip,up,head,L,A,mouth,crown,geos};
